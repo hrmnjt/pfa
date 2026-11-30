@@ -1,0 +1,111 @@
+{% include "_flash.html" %}
+<section class="card inbox">
+  <div>
+    <h2>Inbox</h2>
+    {% if inbox %}
+      <p><strong>{{ inbox|length }}</strong> statement{{ '' if inbox|length == 1 else 's' }} waiting:
+      <span class="muted">{{ inbox[:4]|map(attribute='name')|join(', ') }}{% if inbox|length > 4 %} and {{ inbox|length - 4 }} more{% endif %}</span></p>
+    {% else %}
+      <p class="muted">Empty. Drop statement files into <code>{{ cfg.inbox_dir }}</code>.</p>
+    {% endif %}
+  </div>
+  {% if inbox %}
+  <form hx-post="/import" hx-target="#review-body" hx-indicator="#importing">
+    <input type="hidden" name="sort" value="{{ sort }}">
+    <button class="primary">Import {{ inbox|length }} statement{{ '' if inbox|length == 1 else 's' }}</button>
+    <span id="importing" class="htmx-indicator muted">Parsing and checking…</span>
+  </form>
+  {% endif %}
+</section>
+
+{% if results %}
+<section class="card">
+  <h2>Import results</h2>
+  <table class="plain">
+    <thead><tr><th>Statement</th><th>Account</th><th class="num">New</th><th class="num">Duplicate</th><th>Outcome</th></tr></thead>
+    <tbody>
+    {% for r in results %}
+      <tr>
+        <td>{{ r.file }}</td>
+        <td>{{ r.account|short }}</td>
+        <td class="num">{{ r.new if r.ok else '' }}</td>
+        <td class="num">{{ r.duplicates if r.ok else '' }}</td>
+        <td>
+          {% if r.ok %}<span class="status good">Imported</span>{% if not r.verified %} <span class="status warn">Unverified: no statement balance</span>{% endif %}
+          {% else %}<span class="status bad">Nothing written</span> {{ r.message }}{% endif %}
+          {% for n in r.notes %}<div class="muted small">{{ n }}</div>{% endfor %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+
+<section class="card">
+  <div class="head">
+    <h2>To review <span class="muted">{{ total }} row{{ '' if total == 1 else 's' }}{% if sort != 'date' and rows|length < total %} in {{ rows|length }} group{{ '' if rows|length == 1 else 's' }}{% endif %}</span></h2>
+    <div class="tools">
+      {% if model_enabled and total %}
+      <form hx-post="/review/suggest" hx-target="#review-body" hx-indicator="#suggesting">
+        <input type="hidden" name="sort" value="{{ sort }}">
+        <span id="suggesting" class="htmx-indicator muted">Asking the local model…</span> <button>Suggest categories</button>
+      </form>
+      {% endif %}
+      <span class="seg">
+        <a href="/review?sort=payee" {% if sort != 'date' %}aria-current="true"{% endif %}>Biggest payee first</a>
+        <a href="/review?sort=date" {% if sort == 'date' %}aria-current="true"{% endif %}>By date</a>
+      </span>
+    </div>
+  </div>
+  {% if not rows %}
+    <p class="empty">Nothing to review. Every imported row has a category and no flags.</p>
+  {% else %}
+  <p class="keys muted small"><kbd>j</kbd> <kbd>k</kbd> move · <kbd>c</kbd> edit category · <kbd>Enter</kbd> approve · <kbd>t</kbd> pair as transfer · <kbd>x</kbd> looks fine, clear flags · <kbd>Esc</kbd> leave a field</p>
+  <datalist id="accounts">{% for a in choices %}<option value="{{ a }}">{% endfor %}</datalist>
+  <table class="queue">
+    <colgroup><col class="c-date"><col class="c-acct"><col><col class="c-amt"><col class="c-cat"><col class="c-pat"><col class="c-act"></colgroup>
+    <thead><tr><th>Date</th><th>Account</th><th>Description</th><th class="num">Amount</th><th>Category</th><th title="Future rows containing this text get the same category">Remember as</th><th></th></tr></thead>
+    <tbody>
+    {% for row in rows %}{% set i = row.item %}
+      <tr class="q" data-id="{{ i.id }}">
+        <td class="nowrap">{{ i.txn.date }}</td>
+        <td class="nowrap">{{ i.account|short }}</td>
+        <td>
+          <div class="desc">{{ i.txn.description }}</div>
+          {% if row.group > 1 %}<div class="muted small"><span class="chip">{{ row.group }} rows</span> from this payee. Approving covers them all.</div>{% endif %}
+          {% for f in i.flag_text %}<div class="flag"><span class="status warn">Check</span> {{ f }}{% if loop.first and i.maybe %}: {{ i.maybe.date }} · {{ i.maybe_account|short }} · {{ i.maybe.description }}{% endif %}</div>{% endfor %}
+          {% if i.suggestion and i.suggestion.category and i.uncategorised %}<div class="muted small">Model suggests {{ i.suggestion.category|short }}{% if i.suggestion.confidence %} ({{ (i.suggestion.confidence * 100)|round|int }}%){% endif %}</div>{% endif %}
+        </td>
+        <td class="num nowrap">{{ i.amount|money }} <span class="cur">{{ i.commodity }}</span></td>
+        <td>
+          <form id="f-{{ i.id }}" hx-post="/review/approve" hx-target="#review-body">
+            <input type="hidden" name="id" value="{{ i.id }}"><input type="hidden" name="sort" value="{{ sort }}">
+            <input type="hidden" name="rule" value="{{ 'on' if i.uncategorised else '' }}">
+          </form>
+          <input form="f-{{ i.id }}" class="cat" name="account" list="accounts" autocomplete="off" spellcheck="false"
+                 value="{{ i.proposed if i.uncategorised else i.counter }}" placeholder="expenses:…" aria-label="Category for {{ i.txn.description }}">
+        </td>
+        <td>{% if i.uncategorised %}<input form="f-{{ i.id }}" class="pat" name="pattern" value="{{ i.pattern }}" spellcheck="false" aria-label="Pattern to remember">{% endif %}</td>
+        <td class="actions nowrap">
+          <button form="f-{{ i.id }}" class="primary small approve">Approve</button>
+          {% if i.maybe %}<form hx-post="/review/pair" hx-target="#review-body"><input type="hidden" name="id" value="{{ i.id }}"><input type="hidden" name="sort" value="{{ sort }}"><button class="small pair">Pair</button></form>{% endif %}
+          {% if i.flags %}<form hx-post="/review/dismiss" hx-target="#review-body"><input type="hidden" name="id" value="{{ i.id }}"><input type="hidden" name="sort" value="{{ sort }}"><button class="small dismiss" title="Looks fine: clear the flags">OK</button></form>{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if hidden %}<p class="muted small">Showing the first {{ rows|length }}. The rest appear as these are cleared.</p>{% endif %}
+  {% endif %}
+</section>
+
+{% if unpaired %}
+<section class="card">
+  <h2>Transfers waiting for their other side <span class="muted">{{ unpaired|length }}</span></h2>
+  <p class="muted small">One leg is in the journal; the matching statement has not been imported, or its description has no rule yet. The money sits in <code>{{ TRANSIT }}</code> until it pairs.</p>
+  <table class="plain">
+    <tbody>{% for t in unpaired[:20] %}<tr><td class="nowrap">{{ t.date }}</td><td>{{ t.description }}</td><td class="muted">to {{ t.tags.get('xfer', '?')|short }}</td></tr>{% endfor %}</tbody>
+  </table>
+</section>
+{% endif %}

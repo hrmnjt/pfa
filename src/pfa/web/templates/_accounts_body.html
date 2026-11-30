@@ -1,0 +1,97 @@
+{% include "_flash.html" %}
+<section class="card">
+  <h2>Accounts</h2>
+  <table class="plain accounts">
+    <thead><tr><th>Account</th><th class="num">Balance</th><th>Last statement</th><th>Last reconciled</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for r in rows %}{% set s = r.s %}
+      <tr>
+        <td>{{ s.account|short }}</td>
+        <td class="num nowrap">
+          {% for cur, q in s.balances|dictsort %}<div>{{ q|money }} <span class="cur">{{ cur }}</span></div>{% else %}<span class="muted">0.00</span>{% endfor %}
+        </td>
+        <td>{% if r.last %}<span class="nowrap">{{ r.last.end }}</span><div class="muted small">{{ r.last.file }}</div>
+            {% elif s.source %}<span class="muted">None imported yet</span>{% else %}<span class="muted">Kept by hand</span>{% endif %}</td>
+        <td class="nowrap">{{ s.last_reconciled or '' }}</td>
+        <td>
+          {% for a, b in s.gaps %}<div><span class="status bad">Gap</span> No statement covers {{ a }} to {{ b }}</div>{% endfor %}
+          {% if s.unverified %}<div><span class="status warn">Unverified</span> The last statement printed no balance to check</div>{% endif %}
+          {% if r.due %}<div><span class="status warn">Statement due</span> Last one ended {{ r.due }} days ago</div>{% endif %}
+          {% for cp in s.checkpoints %}
+            {% if cp.status == 'hit' %}<div><span class="status good">Checkpoint hit</span> {{ cp.on }}: {{ cp.expected|money }} {{ cp.commodity }}</div>
+            {% elif cp.status == 'miss' %}<div><span class="status bad">Checkpoint missed</span> {{ cp.on }}: expected {{ cp.expected|money }}, journal has {{ cp.actual|money }} (off by {{ cp.difference|money }})</div>
+            {% else %}<div><span class="status">Checkpoint pending</span> {{ cp.on }}: statements do not reach that date yet</div>{% endif %}
+          {% endfor %}
+          {% if s.source and r.last and not s.gaps and not s.unverified and not r.due %}<span class="status good">Up to date</span>{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if transit %}
+  <p class="note"><span class="status warn">In transit</span>
+    {% for cur, q in transit.items() %}{{ q|money }} {{ cur }}{{ ', ' if not loop.last }}{% endfor %}
+    has left one account and not yet arrived in another ({{ unpaired|length }} transfer{{ '' if unpaired|length == 1 else 's' }} older than ten days waiting to pair).</p>
+  {% endif %}
+</section>
+
+<div class="grid2">
+<section class="card">
+  <h2>Set a counted balance</h2>
+  <p class="muted small">For accounts kept by hand, such as cash. Writes one adjusting entry and a balance assertion.</p>
+  <form class="stack" hx-post="/accounts/adjust" hx-target="#accounts-body">
+    <label>Account <select name="account" required>{% for a in by_hand %}<option value="{{ a }}">{{ a|short }}</option>{% endfor %}</select></label>
+    <label>Balance <input class="amt" name="balance" inputmode="decimal" required autocomplete="off"></label>
+    <label>Currency <select name="currency">{% for cur in currencies %}<option>{{ cur }}</option>{% endfor %}</select></label>
+    <label>Counted on <input type="date" name="on" value="{{ today }}"></label>
+    <button>Record balance</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Add a checkpoint</h2>
+  <p class="muted small">A balance you recorded yourself on a date you trust. The imported history must hit it.</p>
+  <form class="stack" hx-post="/accounts/checkpoint" hx-target="#accounts-body">
+    <label>Account <select name="account" required>{% for r in rows %}<option value="{{ r.s.account }}">{{ r.s.account|short }}</option>{% endfor %}</select></label>
+    <label>Balance <input class="amt" name="balance" inputmode="decimal" required autocomplete="off"></label>
+    <label>Currency <select name="currency">{% for cur in currencies %}<option>{{ cur }}</option>{% endfor %}</select></label>
+    <label>On <input type="date" name="on" required></label>
+    <button>Add checkpoint</button>
+  </form>
+</section>
+</div>
+
+{% if holdings %}
+<section class="card">
+  <h2>Investment purchases without units</h2>
+  <p class="muted small">The bank statement shows the money that left. Enter the units from the fund's statement so net worth can follow the fund's price.</p>
+  <table class="plain">
+    <thead><tr><th>Date</th><th>Account</th><th class="num">Paid</th><th>Units bought</th></tr></thead>
+    <tbody>
+    {% for h in holdings|reverse %}
+      <tr>
+        <td class="nowrap">{{ h.txn.date }}</td><td>{{ h.account|short }}</td>
+        <td class="num nowrap">{{ h.paid|money }} <span class="cur">{{ h.currency }}</span></td>
+        <td><form class="inline" hx-post="/accounts/units" hx-target="#accounts-body">
+          <input type="hidden" name="id" value="{{ h.txn.id }}">
+          <input class="amt" name="units" inputmode="decimal" placeholder="units" required autocomplete="off" aria-label="Units">
+          <input class="short" name="commodity" placeholder="fund code" required autocomplete="off" spellcheck="false" aria-label="Fund code">
+          <button class="small">Record</button></form></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>Recent changes</h2>
+  {% if not is_repo %}<p><span class="status bad">No git repository</span> {{ cfg.home }} is not under git, so there is no audit trail and no undo. Run <code>git init</code> there.</p>
+  {% else %}
+    {% if remotes %}<p><span class="status warn">Remote configured</span> {{ remotes|join(', ') }}. Any remote copy of this repository must be encrypted first.</p>{% endif %}
+    <table class="plain"><tbody>
+      {% for h, d, subject in commits %}<tr><td class="nowrap muted">{{ d }}</td><td><code>{{ h }}</code></td><td>{{ subject }}</td></tr>{% else %}<tr><td class="empty">No commits yet.</td></tr>{% endfor %}
+    </tbody></table>
+    <p class="muted small">Every import, review and budget change is one commit. Undo the latest with <code>git -C {{ cfg.home }} revert HEAD</code>.</p>
+  {% endif %}
+</section>

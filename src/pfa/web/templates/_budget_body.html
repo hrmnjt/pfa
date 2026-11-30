@@ -1,0 +1,126 @@
+{% include "_flash.html" %}
+{% macro envelope_rows(items) %}
+  {% for e in items %}
+  <tr class="{{ 'over' if e.available < 0 else '' }}">
+    {% set key = e.name|replace(':', '-') %}
+    <td><a id="l-{{ key }}" href="/budget/envelope?c={{ c }}&m={{ m }}&e={{ e.name|urlencode }}">{{ e.label }}</a>{% if e.name == 'expenses:unknown' %} <span class="muted small">not categorised yet · <a href="/review">review</a></span>{% endif %}</td>
+    <td class="num muted">{{ avg.get(e.name)|money(0) if avg.get(e.name) else '' }}</td>
+    <td class="num">
+      <form hx-post="/budget/assign" hx-target="#budget-body" hx-trigger="change, submit">
+        <input type="hidden" name="c" value="{{ c }}"><input type="hidden" name="m" value="{{ m }}">
+        <input type="hidden" name="envelope" value="{{ e.name }}">
+        <input class="amt" id="a-{{ key }}" name="amount" inputmode="decimal" autocomplete="off"
+               value="{{ '%.2f'|format(e.assigned) if e.assigned else '' }}" placeholder="0.00" aria-label="Assigned to {{ e.label }}">
+      </form>
+    </td>
+    <td class="num">{{ e.spent|money }}</td>
+    <td class="num avail">
+      {% if e.available < 0 %}
+        <span class="status bad">Overspent</span> {{ e.available|money }}
+        <button type="button" class="small cover" id="c-{{ key }}" data-env="{{ e.name }}" data-amount="{{ '%.2f'|format(-e.available) }}">Cover</button>
+      {% else %}<span class="{{ 'muted' if not e.available else '' }}">{{ e.available|money }}</span>{% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+{% endmacro %}
+
+<div class="budget-head">
+  <div class="left">
+    <span class="seg">
+      {% for cur in cfg.budget_currencies %}<a href="/budget?c={{ cur }}&m={{ m }}" {% if cur == c %}aria-current="true"{% endif %}>{{ cur }}</a>{% endfor %}
+    </span>
+    <span class="monthnav">
+      <a class="btn" href="/budget?c={{ c }}&m={{ prev }}" aria-label="Previous month">‹</a>
+      <strong>{{ month_name }}</strong>
+      <a class="btn" href="/budget?c={{ c }}&m={{ next }}" aria-label="Next month">›</a>
+      {% if m != this_month %}<a class="small-link" href="/budget?c={{ c }}&m={{ this_month }}">This month</a>{% endif %}
+    </span>
+    {% if cfg.month_start_day != 1 %}<span class="muted small">{{ view.start }} to {{ view.end }}</span>{% endif %}
+  </div>
+</div>
+
+<section class="hero {{ 'neg' if view.to_assign < 0 else '' }}">
+  <div>
+    <div class="label">To assign</div>
+    <div class="figure">{{ view.to_assign|money }} <span class="cur">{{ c }}</span></div>
+    {% if view.to_assign < 0 %}<div class="note"><span class="status bad">Over-assigned</span> More is in envelopes than you have. Lower some assignments.</div>
+    {% elif view.to_assign > 0 %}<div class="note muted">Money on hand that has no job yet.</div>
+    {% else %}<div class="note muted">Every {{ c }} unit on hand has a job.</div>{% endif %}
+    {% if view.assigned_future %}<div class="note muted">{{ view.assigned_future|money }} {{ c }} is already assigned in later months.</div>{% endif %}
+  </div>
+  <dl class="facts">
+    <div><dt>Money on hand</dt><dd>{{ view.on_hand|money }}</dd></div>
+    <div><dt>In envelopes</dt><dd>{{ view.available|money }}</dd></div>
+    <div><dt>Arrived this month</dt><dd>{{ view.income|money }}</dd></div>
+    <div><dt>Spent this month</dt><dd>{{ view.spent|money }}</dd></div>
+  </dl>
+</section>
+
+{% if view.overspent %}
+<div class="banner warn">
+  <strong>{{ view.overspent|length }} envelope{{ '' if view.overspent|length == 1 else 's' }} overspent.</strong>
+  {% if cfg.overspending == 'reset' %}Cover them by moving money. Whatever is left uncovered returns to zero next month and comes off to-assign.
+  {% else %}They stay negative until you cover them.{% endif %}
+</div>
+{% endif %}
+
+<section class="card">
+  <div class="head">
+    <h2>Envelopes</h2>
+    <div class="tools">
+      {% if can_seed %}
+      <form hx-post="/budget/seed" hx-target="#budget-body">
+        <input type="hidden" name="c" value="{{ c }}"><input type="hidden" name="m" value="{{ m }}">
+        <button class="primary">Fill from average spending</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+
+  <form id="move" class="move" hx-post="/budget/move" hx-target="#budget-body">
+    <input type="hidden" name="c" value="{{ c }}"><input type="hidden" name="m" value="{{ m }}">
+    <label>Move <input class="amt" name="amount" inputmode="decimal" placeholder="0.00" required autocomplete="off"></label>
+    <label>from <select name="src" required><option value="">envelope…</option>{% for e in view.envelopes %}<option value="{{ e.name }}">{{ e.label }} ({{ e.available|money }})</option>{% endfor %}</select></label>
+    <label>to <select name="dst" required><option value="">envelope…</option>{% for e in view.envelopes %}<option value="{{ e.name }}">{{ e.label }}</option>{% endfor %}</select></label>
+    <button>Move</button>
+  </form>
+
+  <table class="budget">
+    <thead><tr><th>Envelope</th><th class="num" title="Average monthly spend over the last 12 months">Average</th><th class="num">Assigned</th><th class="num">Spent</th><th class="num">Available</th></tr></thead>
+    <tbody>
+      {% if spending %}<tr class="group"><th colspan="5">Spending</th></tr>{{ envelope_rows(spending) }}{% endif %}
+      {% if leaving %}<tr class="group"><th colspan="5">Leaving the budget: cash, saving spaces, investments, India</th></tr>{{ envelope_rows(leaving) }}{% endif %}
+      {% if not view.envelopes %}<tr><td colspan="5" class="empty">No envelopes yet. Import statements, or add one below.</td></tr>{% endif %}
+    </tbody>
+    <tfoot><tr><th>Total</th><th></th><th class="num">{{ view.assigned|money }}</th><th class="num">{{ view.spent|money }}</th><th class="num">{{ view.available|money }}</th></tr></tfoot>
+  </table>
+
+  <form class="add" hx-post="/budget/assign" hx-target="#budget-body">
+    <input type="hidden" name="c" value="{{ c }}"><input type="hidden" name="m" value="{{ m }}">
+    <datalist id="envelopes">{% for a in extra %}<option value="{{ a }}">{% endfor %}</datalist>
+    <label>Add an envelope <input name="envelope" list="envelopes" placeholder="expenses:…" required spellcheck="false" autocomplete="off"></label>
+    <label>with <input class="amt" name="amount" inputmode="decimal" placeholder="0.00" required autocomplete="off"></label>
+    <button>Add</button>
+  </form>
+</section>
+
+{% if view.goals %}
+<section class="card">
+  <h2>Goals</h2>
+  <p class="muted small">Each goal is a saving space. Its balance is the account's balance, so nothing is kept twice.</p>
+  <table class="plain goals">
+    <tbody>
+    {% for g in view.goals %}
+      <tr>
+        <td>{{ g.label }}</td>
+        <td class="num">{{ g.balance|money }} <span class="cur">{{ c }}</span></td>
+        <td class="meter-cell">{% if g.target > 0 %}
+          <div class="meter" role="img" aria-label="{{ (g.progress * 100)|round|int }}% of target"><span style="width: {{ (g.progress * 100)|round(1) }}%"></span></div>
+          <span class="muted small">{{ (g.progress * 100)|round|int }}% of {{ g.target|money(0) }}</span>
+        {% else %}<span class="muted small">No target set (pfa.toml, [goals])</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}

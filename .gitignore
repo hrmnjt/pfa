@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+dist/
+*.egg-info/
+
+# Financial data never belongs in this repository. The finance directory
+# lives elsewhere (default ~/finance); these are a second line of defence.
+/finance/
+/demo-finance/
+*.journal
+*.duckdb
+budget.csv
+statements/
+inbox/

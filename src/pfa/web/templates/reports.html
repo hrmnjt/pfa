@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}Reports · pfa{% endblock %}
+{% block page %}reports{% endblock %}
+{% block main %}
+{% include "_flash.html" %}
+{% macro legend(series, kind) %}
+<ul class="legend">{% for name, _, color in series %}<li><span class="key {{ kind }}" style="--k: {{ color }}"></span>{{ name }}</li>{% endfor %}</ul>
+{% endmacro %}
+<div class="filters">
+  <span class="seg">{% for cur in cfg.budget_currencies %}<a href="/reports?c={{ cur }}" {% if cur == c %}aria-current="true"{% endif %}>{{ cur }}</a>{% endfor %}</span>
+  <span class="muted small">Spending reports show one currency at a time; nothing is converted.</span>
+  <form method="post" action="/reports/rebuild" class="right"><input type="hidden" name="c" value="{{ c }}">
+    <span class="muted small">Analytics built {{ built }}</span> <button class="small">Rebuild</button></form>
+</div>
+
+<section class="card">
+  <h2>Category trends <span class="muted">{{ c }}, last {{ labels|length }} months</span></h2>
+  {% if trend_chart %}
+  <figure>
+    {{ legend(series, 'box') }}
+    {{ trend_chart }}
+    <details><summary>Show as a table</summary>
+      <div class="scroll"><table class="plain data">
+        <thead><tr><th>Month</th>{% for name, _, _ in series %}<th class="num">{{ name }}</th>{% endfor %}</tr></thead>
+        <tbody>{% for l in labels %}{% set i = loop.index0 %}<tr><td>{{ l }}</td>{% for _, vals, _ in series %}<td class="num">{{ vals[i]|money }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+      </table></div>
+    </details>
+  </figure>
+  {% else %}<p class="empty">No {{ c }} spending in the journal yet.</p>{% endif %}
+
+  {% if stats %}
+  <h3>Average and range per category</h3>
+  <p class="muted small">Per month, counted from each category's first appearance. The current month is left out. These averages seed the first budget.</p>
+  <table class="plain data">
+    <thead><tr><th>Category</th><th class="num">Average</th><th class="num">Lowest</th><th class="num">Highest</th><th class="num">Months</th><th>Last 12 months</th></tr></thead>
+    <tbody>{% for r in stats %}<tr><td>{{ r.category|short }}</td><td class="num">{{ r.average|money }}</td><td class="num">{{ r.low|money }}</td><td class="num">{{ r.high|money }}</td><td class="num">{{ r.active }}/{{ r.months }}</td><td>{{ r.spark }}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Recurring payments <span class="muted">{{ c }}</span></h2>
+  {% if subs %}
+  <p>Payees charged a similar amount every month or every year: <strong>{{ subs_total|money }} {{ c }}</strong> a year in total.</p>
+  <table class="plain data">
+    <thead><tr><th>Payee</th><th>Category</th><th>How often</th><th class="num">Typical charge</th><th class="num">Per year</th><th class="num">Charges</th><th>Last</th></tr></thead>
+    <tbody>{% for s in subs %}<tr><td>{{ s.payee_key }}</td><td>{{ s.category|short }}</td><td>{{ s.cadence|capitalize }}</td><td class="num">{{ s.typical|money }}</td><td class="num">{{ s.per_year|money }}</td><td class="num">{{ s.charges }}</td><td class="nowrap">{{ s.last_charge }}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% else %}<p class="empty">No recurring {{ c }} payments found yet. At least three monthly charges of a similar amount are needed.</p>{% endif %}
+</section>
+
+<section class="card">
+  <h2>Irregular spending <span class="muted">{{ c }}</span></h2>
+  {% if irregular %}
+  <p class="muted small">Categories whose monthly spend swings widely or comes and goes. Variation is the standard deviation divided by the average: above 1 means very uneven.</p>
+  <table class="plain data">
+    <thead><tr><th>Category</th><th class="num">Average</th><th class="num">Highest month</th><th class="num">Active months</th><th class="num">Variation</th></tr></thead>
+    <tbody>{% for r in irregular %}<tr><td>{{ r.category|short }}</td><td class="num">{{ r.average|money }}</td><td class="num">{{ r.high|money }}</td><td class="num">{{ r.active }}/{{ r.months }}</td><td class="num">{{ '%.2f'|format(r.variation) }}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% else %}<p class="empty">Nothing stands out as irregular in {{ c }}.</p>{% endif %}
+</section>
+
+<section class="card">
+  <h2>Remittance cost</h2>
+  {% if remit %}
+  <p class="muted small">The rate received is what the two bank statements give, so it already includes the bank's spread and fees.
+    {% if remit_series|length < 2 %}Add market rates to <code>prices.journal</code> (below) to see what each transfer cost against the market.{% endif %}</p>
+  {% if remit_chart %}<figure>{% if remit_series|length > 1 %}{{ legend(remit_series, 'line') }}{% endif %}{{ remit_chart }}</figure>{% endif %}
+  <details {% if not remit_chart %}open{% endif %}><summary>Show as a table</summary>
+  <table class="plain data">
+    <thead><tr><th>Sent</th><th class="num">Amount sent</th><th class="num">Amount received</th><th class="num">Rate received</th><th class="num">Market rate</th><th class="num">Cost</th></tr></thead>
+    <tbody>{% for r in remit|reverse %}<tr><td class="nowrap">{{ r.sent_date }}</td><td class="num">{{ r.sent|money }} <span class="cur">{{ r.sent_currency }}</span></td><td class="num">{{ r.received|money }} <span class="cur">{{ r.received_currency }}</span></td><td class="num">{{ '%.4f'|format(r.rate) }}</td><td class="num">{{ '%.4f'|format(r.market_rate) if r.market_rate else '' }}</td><td class="num">{% if r.cost is not none %}{{ r.cost|money }} <span class="cur">{{ r.received_currency }}</span> ({{ '%.2f'|format(r.cost_pct) }}%){% endif %}</td></tr>{% endfor %}</tbody>
+  </table></details>
+  {% else %}<p class="empty">No paired remittances yet. They appear once both the sending and the receiving statement are imported.</p>{% endif %}
+</section>
+
+<section class="card" id="networth">
+  <h2>Net worth <span class="muted">{{ cfg.reporting_currency }}</span></h2>
+  {% if net %}
+  {% set last = net[-1] %}
+  <p><strong class="big">{{ last.net|money(0) }} {{ cfg.reporting_currency }}</strong> <span class="muted">on {{ last.month_end }}: {{ last.assets|money(0) }} in assets, {{ (last.liabilities or 0)|money(0) }} in liabilities</span></p>
+  {% if last.unpriced %}<p><span class="status warn">Incomplete</span> {{ last.unpriced }} holding{{ '' if last.unpriced == 1 else 's' }} cannot be converted to {{ cfg.reporting_currency }} yet and are left out. Add a price below.</p>{% endif %}
+  {% if net_chart %}<figure>{{ net_chart }}</figure>{% endif %}
+  <details><summary>Show as a table</summary>
+    <table class="plain data"><thead><tr><th>Month end</th><th class="num">Assets</th><th class="num">Liabilities</th><th class="num">Net worth</th></tr></thead>
+    <tbody>{% for r in net|reverse %}<tr><td>{{ r.month_end }}</td><td class="num">{{ r.assets|money(0) }}</td><td class="num">{{ (r.liabilities or 0)|money(0) }}</td><td class="num">{{ r.net|money(0) }}</td></tr>{% endfor %}</tbody></table>
+  </details>
+  <details><summary>What it is made of</summary>
+    <table class="plain data"><thead><tr><th>Account</th><th class="num">Holding</th><th class="num">Value in {{ cfg.reporting_currency }}</th></tr></thead>
+    <tbody>{% for r in net_latest %}<tr><td>{{ r.account|short }}</td><td class="num">{{ r.quantity|money }} <span class="cur">{{ r.commodity }}</span></td><td class="num">{% if r.value is not none %}{{ r.value|money(0) }}{% else %}<span class="status warn">No price</span>{% endif %}</td></tr>{% endfor %}</tbody></table>
+  </details>
+  {% else %}<p class="empty">No balances yet.</p>{% endif %}
+  <h3>Add a rate or a fund price</h3>
+  <p class="muted small">Stored in <code>prices.journal</code>. Remittances supply an AED/INR rate on their own; enter market rates here only to measure remittance cost, and fund prices to value investments.</p>
+  <form method="post" action="/reports/price" class="row">
+    <input type="hidden" name="c" value="{{ c }}">
+    <label>Date <input type="date" name="on" value="{{ today }}" required></label>
+    <label>1 <input class="short" name="commodity" placeholder="AED" required spellcheck="false" autocomplete="off"></label>
+    <label>= <input class="amt" name="price" inputmode="decimal" placeholder="22.85" required autocomplete="off"></label>
+    <label><input class="short" name="quote" placeholder="INR" required spellcheck="false" autocomplete="off" aria-label="Priced in"></label>
+    <button>Add price</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Ask a question</h2>
+  <p class="muted small">The local model turns a question into SQL. You see the query before anything runs, and it runs against a read-only copy that cannot write, read files or reach the network.</p>
+  <form hx-post="/reports/ask" hx-target="#ask" hx-indicator="#asking" class="row">
+    <input class="wide" name="question" placeholder="How much did I spend on groceries each month this year?" required autocomplete="off">
+    <button {% if not model_enabled %}disabled title="The local model is disabled in pfa.toml"{% endif %}>Write the query</button>
+    <span id="asking" class="htmx-indicator muted">Asking the local model…</span>
+  </form>
+  <div id="ask">{% include "_ask.html" %}</div>
+</section>
+{% endblock %}

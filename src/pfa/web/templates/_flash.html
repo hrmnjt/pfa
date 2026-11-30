@@ -1,0 +1,1 @@
+{% if flash %}<div class="flash {{ flash.kind }}" role="{{ 'alert' if flash.kind == 'error' else 'status' }}">{{ flash.text }}</div>{% endif %}
