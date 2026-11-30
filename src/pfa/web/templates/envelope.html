@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{{ e|short }} · pfa{% endblock %}
+{% block page %}budget{% endblock %}
+{% block main %}
+{% include "_flash.html" %}
+<p><a href="/budget?c={{ c }}&m={{ m }}">‹ Budget, {{ m }}</a></p>
+<section class="card">
+  <div class="head"><h2>{{ e|short }} <span class="muted">{{ m }}</span></h2><div class="tools"><strong>{{ total|money }} {{ c }}</strong></div></div>
+  {% if not rows %}<p class="empty">Nothing was spent from this envelope in {{ m }}.</p>{% else %}
+  <datalist id="accounts">{% for a in choices %}<option value="{{ a }}">{% endfor %}</datalist>
+  <table class="plain">
+    <thead><tr><th>Date</th><th>Account</th><th>Description</th><th class="num">Amount</th><th>Move to</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td class="nowrap">{{ r.flow.txn.date }}</td>
+        <td class="nowrap">{{ r.account|short }}</td>
+        <td>{{ r.flow.txn.description }}{% if r.flow.txn.src %}<div class="muted small">{{ r.flow.txn.src }}</div>{% endif %}</td>
+        <td class="num nowrap">{{ r.flow.amount|money }}</td>
+        <td>{% if r.editable %}
+          <form method="post" action="/txn/category" class="inline">
+            <input type="hidden" name="id" value="{{ r.flow.txn.id }}"><input type="hidden" name="c" value="{{ c }}">
+            <input type="hidden" name="m" value="{{ m }}"><input type="hidden" name="e" value="{{ e }}">
+            <input class="cat" name="account" list="accounts" placeholder="another category" required spellcheck="false" autocomplete="off" aria-label="New category">
+            <button class="small">Move</button>
+          </form>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</section>
+{% endblock %}

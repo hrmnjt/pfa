@@ -1,0 +1,16 @@
+{% set ask = ask or {'question': '', 'sql': '', 'error': '', 'columns': none, 'rows': none} %}
+{% if ask.error %}<div class="flash error" role="alert">{{ ask.error }}</div>{% endif %}
+<form hx-post="/reports/run" hx-target="#ask" class="stack sql">
+  <input type="hidden" name="question" value="{{ ask.question }}">
+  <label>Query <textarea name="sql" rows="4" spellcheck="false" placeholder="SELECT month, sum(amount) FROM spend WHERE currency = 'AED' GROUP BY month ORDER BY month">{{ ask.sql }}</textarea></label>
+  <div><button class="primary">Run this query</button> <span class="muted small">Tables: postings, txns, spend, income, monthly_spend, budget, prices, remittances, networth</span></div>
+</form>
+{% if ask.columns is not none %}
+  {% if ask.rows %}
+  <div class="scroll"><table class="plain data">
+    <thead><tr>{% for col in ask.columns %}<th>{{ col }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for r in ask.rows %}<tr>{% for v in r %}<td>{{ v if v is not none else '' }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table></div>
+  <p class="muted small">{{ ask.rows|length }} row{{ '' if ask.rows|length == 1 else 's' }}{% if ask.rows|length >= 500 %} (limited to 500){% endif %}</p>
+  {% else %}<p class="empty">The query ran and returned no rows.</p>{% endif %}
+{% endif %}

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}pfa{% endblock %}</title>
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/htmx.min.js" defer></script>
+<script src="/static/app.js" defer></script>
+</head>
+<body data-page="{% block page %}{% endblock %}">
+<header class="top">
+  <nav>
+    <a class="brand" href="/review">pfa</a>
+    <a href="/review" {% if self.page() == 'review' %}aria-current="page"{% endif %}>Review{% if queue_count %} <span class="count">{{ queue_count }}</span>{% endif %}</a>
+    <a href="/budget" {% if self.page() == 'budget' %}aria-current="page"{% endif %}>Budget</a>
+    <a href="/accounts" {% if self.page() == 'accounts' %}aria-current="page"{% endif %}>Accounts</a>
+    <a href="/reports" {% if self.page() == 'reports' %}aria-current="page"{% endif %}>Reports</a>
+  </nav>
+  <span class="home" title="Finance directory">{{ cfg.home }}</span>
+</header>
+{% if journal_error %}
+<div class="banner error" role="alert">
+  <strong>The journal does not check out.</strong> Imports and edits are refused until this is fixed.
+  <pre>{{ journal_error }}</pre>
+</div>
+{% endif %}
+<main>
+{% block main %}{% endblock %}
+</main>
+<div id="tip" class="tip" hidden></div>
+</body>
+</html>
