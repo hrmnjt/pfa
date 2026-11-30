@@ -75,6 +75,69 @@
     form.scrollIntoView({ block: "nearest" });
   });
 
+  // ---- side panel: help for the screen you are on -------------------------------------
+  // The panel sits beside the page, not over it, so the words can be read next to
+  // the thing they describe. It stays open from one screen to the next until closed.
+  var side = null, sideBody = null, opener = null;
+  function remember(kind) {
+    try {
+      if (kind) sessionStorage.setItem("pfa-side", kind); else sessionStorage.removeItem("pfa-side");
+    } catch (err) { /* private browsing: the panel just does not persist */ }
+  }
+  function remembered() { try { return sessionStorage.getItem("pfa-side"); } catch (err) { return null; } }
+  function sideOpen() { return side && !side.hidden; }
+  function closeSide(refocus) {
+    if (!sideOpen()) return;
+    side.hidden = true;
+    document.body.classList.remove("with-side");
+    remember(null);
+    if (opener) { opener.setAttribute("aria-expanded", "false"); if (refocus) opener.focus(); }
+    opener = null;
+  }
+  function openSide(link, kind, focus) {
+    side = side || document.getElementById("side");
+    sideBody = sideBody || document.getElementById("side-body");
+    if (!side || !window.htmx) { window.location.href = link.href; return; }
+    var url = link.getAttribute("data-side-url");
+    window.htmx.ajax("GET", url, { target: "#side-body", swap: "innerHTML" }).then(function () {
+      var first = sideBody.firstElementChild;
+      if (!first) { window.location.href = link.href; return; } // the panel could not load: open the page
+      document.getElementById("side-title").textContent = first.getAttribute("data-side-title") || "";
+      if (opener && opener !== link) opener.setAttribute("aria-expanded", "false");
+      opener = link;
+      link.setAttribute("aria-expanded", "true");
+      side.dataset.kind = kind;
+      side.hidden = false;
+      side.scrollTop = 0;
+      document.body.classList.add("with-side");
+      remember(kind);
+      if (focus) side.focus();
+    });
+  }
+  function toggleSide(link, kind) {
+    if (sideOpen() && side.dataset.kind === kind) closeSide(true); else openSide(link, kind, true);
+  }
+  document.addEventListener("click", function (e) {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || !e.target.closest) return; // let a new tab open
+    var link = e.target.closest("a[data-side-url]");
+    if (link) { e.preventDefault(); toggleSide(link, link.getAttribute("data-side")); return; }
+    if (e.target.closest("[data-side-close]")) closeSide(true);
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey || typing(document.activeElement)) return;
+    if (e.key === "?") {
+      var link = document.querySelector('a[data-side="help"]');
+      if (link) { e.preventDefault(); toggleSide(link, "help"); }
+    } else if (e.key === "Escape" && sideOpen()) {
+      closeSide(true);
+    }
+  });
+  document.addEventListener("DOMContentLoaded", function () {
+    var kind = remembered();
+    var link = kind && /^[a-z]+$/.test(kind) && document.querySelector('a[data-side="' + kind + '"]');
+    if (link) openSide(link, kind, false);
+  });
+
   // ---- chart tooltips ---------------------------------------------------------------
   // Each hit area carries its own data. Text is set with textContent, never as HTML.
   var tip;

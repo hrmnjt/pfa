@@ -16,8 +16,12 @@
     <a href="/budget" {% if self.page() == 'budget' %}aria-current="page"{% endif %}>Budget</a>
     <a href="/accounts" {% if self.page() == 'accounts' %}aria-current="page"{% endif %}>Accounts</a>
     <a href="/reports" {% if self.page() == 'reports' %}aria-current="page"{% endif %}>Reports</a>
+    <a href="/help" {% if self.page() == 'help' %}aria-current="page"{% endif %}>Guide</a>
   </nav>
-  <span class="home" title="Finance directory">{{ cfg.home }}</span>
+  <div class="top-right">
+    <span class="home" title="Finance directory">{{ cfg.home }}</span>
+    {% if self.page() in HELP_SCREENS %}<a class="btn help-open" href="/help#{{ self.page() }}" data-side="help" data-side-url="/help/panel/{{ self.page() }}" title="How this screen works (press ?)" aria-label="How this screen works" aria-controls="side" aria-expanded="false">?</a>{% endif %}
+  </div>
 </header>
 {% if journal_error %}
 <div class="banner error" role="alert">
@@ -28,6 +32,13 @@
 <main>
 {% block main %}{% endblock %}
 </main>
+<aside id="side" class="side" tabindex="-1" aria-labelledby="side-title" hidden>
+  <div class="side-head">
+    <strong id="side-title">Help</strong>
+    <button type="button" class="small" data-side-close>Close <kbd>Esc</kbd></button>
+  </div>
+  <div id="side-body"></div>
+</aside>
 <div id="tip" class="tip" hidden></div>
 </body>
 </html>

@@ -1,0 +1,32 @@
+<p class="lede">Everything is plain text in one directory, <code>{{ cfg.home }}</code>, which is its own local git repository. The journal is the only durable state: every screen is worked out from it.</p>
+
+<div class="scroll"><table class="plain data">
+  <tbody>
+    <tr><td><code>main.journal</code></td><td>The entry point. It only includes the files below.</td></tr>
+    <tr><td><code>accounts.journal</code></td><td>Account and currency declarations. Add, rename and remove categories here.</td></tr>
+    <tr><td><code>2025.journal</code> …</td><td>Transactions, one file per year. Written by import, changed by Review.</td></tr>
+    <tr><td><code>prices.journal</code></td><td>Exchange rates and fund prices.</td></tr>
+    <tr><td><code>checkpoints.journal</code></td><td>Balances you recorded yourself. Created the first time you add one.</td></tr>
+    <tr><td><code>budget.csv</code></td><td>What you assigned: month, currency, envelope, amount.</td></tr>
+    <tr><td><code>pfa.toml</code></td><td>Sources, budget rules, the model's address. See <a href="/help#settings">Your setup</a>.</td></tr>
+    <tr><td><code>rules/</code></td><td>Payee-to-category rules, one CSV per source.</td></tr>
+    <tr><td><code>statements/</code></td><td>The original PDFs and CSVs, kept as evidence.</td></tr>
+    <tr><td><code>inbox/</code></td><td>Drop new statements here. Not in git.</td></tr>
+    <tr><td><code>analytics.duckdb</code></td><td>The copy Reports reads. Rebuilt on demand, not in git.</td></tr>
+    <tr><td><code>.pfa/</code></td><td>Model suggestions and chart colours. Not in git.</td></tr>
+  </tbody>
+</table></div>
+<p>You can delete <code>analytics.duckdb</code> and <code>.pfa/</code> at any time. Both are rebuilt.</p>
+
+<h3>Editing by hand</h3>
+<p>The journal is yours to edit in any text editor, and hledger reads it directly. If an edit leaves it inconsistent, a red banner appears at the top of every screen with hledger's message, and imports and edits are refused until it is fixed. <code>pfa check</code> says the same in the terminal.</p>
+
+<h3>Rules files</h3>
+<pre>pattern,account,comment
+CARREFOUR,expenses:groceries,
+/NETFLIX|SPOTIFY/,expenses:subscriptions,regular expressions go between slashes
+CREDIT CARD PAYMENT 2610,liabilities:cc:enbd:share2610,a transfer to another account</pre>
+<p>A pattern matches when it appears anywhere in the description, ignoring case. When several match, the longest wins. A source's own file is tried first, then the others. Approving a row on Review adds a line; edit the files directly to change or remove one.</p>
+
+<h3>History and undo</h3>
+<p>Every import, approval and budget change is one commit, listed under <em>Recent changes</em> on <a href="/accounts">Accounts</a>. <code>git -C {{ cfg.home }} log</code> shows all of them, and <code>git revert</code> undoes any one.</p>

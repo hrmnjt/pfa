@@ -1,0 +1,36 @@
+<p class="lede">Accounts answers one question: can the numbers be trusted? It shows each balance, how far the statements reach, and whether the history agrees with the balances you recorded yourself.</p>
+
+<h3>The table</h3>
+<dl>
+  <dt>Balance</dt><dd>What the journal says the account holds today, per currency.</dd>
+  <dt>Last statement</dt><dd>The end date and file name of the newest statement imported. <em>Kept by hand</em> means the account has no statement source.</dd>
+  <dt>Last reconciled</dt><dd>The latest date on which the journal's balance was checked against a balance printed on a statement, or one you counted.</dd>
+</dl>
+
+<h3>Status</h3>
+<dl>
+  <dt><span class="status good">Up to date</span></dt><dd>Statements join up with no gaps, the last one was checked, and it is recent.</dd>
+  <dt><span class="status bad">Gap</span></dt><dd>No statement covers those dates. Find that statement and drop it in the inbox; it slots in wherever it belongs.</dd>
+  <dt><span class="status warn">Unverified</span></dt><dd>The last statement printed no balance to check against.</dd>
+  <dt><span class="status warn">Statement due</span></dt><dd>The last statement ended more than 40 days ago.</dd>
+  <dt><span class="status good">Checkpoint hit</span></dt><dd>The journal's balance on that date equals the one you recorded.</dd>
+  <dt><span class="status bad">Checkpoint missed</span></dt><dd>It does not, and the difference is shown. Something is missing, duplicated or misread before that date.</dd>
+  <dt><span class="status">Checkpoint pending</span></dt><dd>Statements for the account do not reach that date yet.</dd>
+  <dt><span class="status warn">In transit</span></dt><dd>Money that has left one account and not yet arrived in another. It clears when the other statement is imported and the transfer pairs. See <a href="/help#review-transfers">Transfers</a>.</dd>
+</dl>
+
+<h3>Set a counted balance</h3>
+<p>For accounts with no statements, such as cash. Enter what the account holds and the date you counted it. One entry moves the account to that balance and asserts it. The difference goes to opening equity the first time, to <code>expenses:cash</code> for a cash account after that, and to <code>equity:adjustments</code> otherwise.</p>
+
+<h3>Add a checkpoint</h3>
+<p>A balance you know was right on a given date, from a note or an old screenshot. The imported history has to arrive at it. Checkpoints are kept in <code>checkpoints.journal</code>, apart from the main journal, so a checkpoint dated later than your statements does not block the imports leading up to it.</p>
+
+<h3>Investment purchases without units</h3>
+<p>A bank statement shows the money that went to a fund, not what it bought. Enter the units and the fund's code from the fund's own statement. The purchase is rewritten as units at a cost, and net worth then follows the fund's price, which you add on <a href="/reports#networth">Reports</a>.</p>
+
+<h3>Recent changes and undo</h3>
+<p>The finance directory is a local git repository, and every import, approval and budget change is one commit. The last twelve are listed. To undo the latest:</p>
+<pre>git -C {{ cfg.home }} revert HEAD</pre>
+<p><span class="status warn">Remote configured</span> appears if that repository has a remote. Any copy that leaves this machine should be encrypted first.</p>
+
+<p class="muted small">From the terminal: <code>pfa accounts</code>, <code>pfa adjust</code>, <code>pfa assert</code>, <code>pfa check</code>, <code>pfa units</code>.</p>

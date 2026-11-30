@@ -1,0 +1,36 @@
+<p class="lede">These are the values the app is running with, read from <code>{{ cfg.home }}/pfa.toml</code> when it started. Edit that file to change one, then restart the app.</p>
+
+<div class="scroll"><table class="plain data settings">
+  <thead><tr><th>Setting</th><th>Now</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr class="group"><th colspan="3">[general]</th></tr>
+    <tr><td><code>reporting_currency</code></td><td>{{ cfg.reporting_currency }}</td><td>The currency net worth is shown in. Budgets are never converted.</td></tr>
+    <tr><td><code>hledger</code></td><td><code>{{ cfg.hledger_bin }}</code></td><td>The hledger program to run. Give a full path if it is not found.</td></tr>
+
+    <tr class="group"><th colspan="3">[budget]</th></tr>
+    <tr><td><code>currencies</code></td><td>{{ cfg.budget_currencies|join(', ') }}</td><td>One envelope budget per currency listed.</td></tr>
+    <tr><td><code>month_start_day</code></td><td>{{ cfg.month_start_day }}</td><td>1 means calendar months. 25 means salary to salary from the 25th, with each month named for the calendar month most of it falls in.</td></tr>
+    <tr><td><code>overspending</code></td><td>{{ cfg.overspending }}</td><td><code>reset</code>: an uncovered negative returns to zero next month and comes off to-assign. <code>carry</code>: the envelope stays negative until covered.</td></tr>
+    <tr><td><code>on_budget</code></td><td>{% for a in cfg.on_budget %}<div><code>{{ a }}</code></div>{% endfor %}</td><td>Money in these accounts, and any account beneath them, is on hand and gets assigned. Everything else is off budget: moving money there is spending from an envelope.</td></tr>
+    <tr><td><code>remittance_envelope</code></td><td><code>{{ cfg.remittance_envelope }}</code></td><td>The envelope charged when money is converted and sent abroad, unless the transaction carries its own <code>envelope:</code> tag.</td></tr>
+
+    <tr class="group"><th colspan="3">[goals]</th></tr>
+    <tr><td>one line per saving space</td><td>{% for a, target in cfg.goals.items() %}<div>{{ a|short }}{% if target %}: {{ target|money(0) }}{% else %} <span class="muted">(no target)</span>{% endif %}</div>{% else %}<span class="muted">none</span>{% endfor %}</td><td>Accounts shown as goals on Budget, each with an optional <code>target</code>.</td></tr>
+
+    <tr class="group"><th colspan="3">[model]</th></tr>
+    <tr><td><code>enabled</code></td><td>{{ 'true' if cfg.model_enabled else 'false' }}</td><td>Whether to use a local model for category suggestions, extra flags and writing queries. The app works without it.</td></tr>
+    <tr><td><code>url</code></td><td><code>{{ cfg.model_url }}</code></td><td>Must be an address on this machine. Anything else is refused.</td></tr>
+    <tr><td><code>model</code>, <code>timeout</code></td><td>{{ cfg.model_name or 'default' }}, {{ cfg.model_timeout|int }}s</td><td>The model name to ask for, and how long to wait for an answer.</td></tr>
+
+    <tr class="group"><th colspan="3">[transfers]</th></tr>
+    <tr><td><code>window_days</code></td><td>{{ cfg.transfer_window_days }}</td><td>How many days apart the two sides of a same-currency transfer may be.</td></tr>
+    <tr><td><code>fx_window_days</code></td><td>{{ cfg.fx_window_days }}</td><td>The same, when the two sides are in different currencies.</td></tr>
+    <tr><td><code>fx_tolerance</code></td><td>{{ (cfg.fx_tolerance * 100)|round|int }}%</td><td>How far the rate implied by a cross-currency pair may be from the last known rate.</td></tr>
+
+    <tr class="group"><th colspan="3">[[source]]</th></tr>
+    <tr><td>one block per bank export</td><td>{% for s in cfg.sources %}<div><code>{{ s.name }}</code></div>{% else %}<span class="muted">none</span>{% endfor %}</td><td>How each kind of statement is recognised and read. See <a href="/help#importing">Statements and importing</a>.</td></tr>
+  </tbody>
+</table></div>
+
+<p>The finance directory itself is chosen when the app starts: <code>pfa --home DIR serve</code>, or the <code>PFA_HOME</code> environment variable, or <code>~/finance</code>.</p>
+<p><code>pfa doctor</code> checks the setup: hledger, git, the model, and disk encryption.</p>

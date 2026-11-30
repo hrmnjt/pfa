@@ -1,0 +1,49 @@
+<p class="lede">A statement is read by a fixed parser, checked by arithmetic, and only then written. A statement that is read wrongly does not add up, and nothing is written.</p>
+
+<h3>Getting a file in</h3>
+<p>Save the statement into <code>{{ cfg.inbox_dir }}</code> and press <em>Import</em> on <a href="/review">Review</a>. The app works out which bank a file is from by, in order: the sub-folder it is in (<code>inbox/&lt;source&gt;/</code>), its file name, then phrases inside the file. Once imported, the file moves to <code>statements/&lt;source&gt;/</code> and is kept as evidence.</p>
+
+<h3>Your sources</h3>
+{% if cfg.sources %}
+<div class="scroll"><table class="plain data">
+  <thead><tr><th>Source</th><th>File</th><th>Accounts</th><th>Recognised by file name</th><th>Notes</th></tr></thead>
+  <tbody>
+  {% for s in cfg.sources %}
+    <tr>
+      <td><code>{{ s.name }}</code></td>
+      <td class="nowrap">{{ s.kind|upper }}, {{ s.currency }}</td>
+      <td>{% for a in s.all_accounts() %}<div>{{ a|short }}</div>{% endfor %}</td>
+      <td>{% for m in s.match %}<code>{{ m }}</code> {% else %}<span class="muted">sub-folder or contents only</span>{% endfor %}</td>
+      <td>{% if s.allow_unverified %}<div>Accepted without a balance to check</div>{% endif %}{% if s.keychain %}<div>Password from Keychain item <code>{{ s.keychain }}</code></div>{% endif %}{% if s.accounts %}<div>Account chosen by a key in the file name or text</div>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}
+<p class="empty">No sources are set up in <code>pfa.toml</code> yet.</p>
+{% endif %}
+
+<h3>What import does, in order</h3>
+<dl>
+  <dt>Parse</dt><dd>One reader per source, driven by its layout in <code>pfa.toml</code>. PDFs are read by position on the page. No model is involved.</dd>
+  <dt>Check</dt><dd>Opening balance plus every row must equal the closing balance, and every running balance printed must follow from the row before. A failure names the row.</dd>
+  <dt>Deduplicate</dt><dd>Each row gets a stable id. Importing the same statement twice, or two that overlap, adds nothing the second time.</dd>
+  <dt>Categorise</dt><dd>Rules first; when several match, the longest pattern wins. Rows no rule matches go to <code>expenses:unknown</code> or <code>income:unknown</code> for Review.</dd>
+  <dt>Flag</dt><dd>Dates out of order, garbled payees and unusual amounts are marked for a look. The local model may add flags of its own.</dd>
+  <dt>Pair transfers</dt><dd>Both sides of a transfer between your accounts go through <code>{{ TRANSIT }}</code> and are matched within {{ cfg.transfer_window_days }} days ({{ cfg.fx_window_days }} days when currencies differ).</dd>
+  <dt>Write</dt><dd>Entries are added with a balance assertion at the statement's end, the whole journal is checked, and one commit records it. If the check fails, every file is put back exactly as it was.</dd>
+</dl>
+<p>Every entry carries the statement, file and row it came from, so any number traces back to a line on a statement.</p>
+
+<h3>When a statement is refused</h3>
+<dl>
+  <dt>arithmetic check failed</dt><dd>The rows do not add up to the closing balance. Almost always the layout needs adjusting for that bank. See the next section.</dd>
+  <dt>prints no balance to check against</dt><dd>Give the closing balance yourself with <code>pfa import FILE --closing 1234.56</code>, or set <code>allow_unverified = true</code> for that source to accept such files and have them shown as unverified.</dd>
+  <dt>no Keychain item</dt><dd>The PDF needs a password. Store it once with<br><code>security add-generic-password -s NAME -a "$USER" -w</code><br>and set <code>keychain = "NAME"</code> on the source.</dd>
+  <dt>journal check failed</dt><dd>The statement was fine but the result contradicts something already in the journal, usually a balance from a neighbouring statement. Check for a missing statement in between.</dd>
+</dl>
+
+<h3>Calibrating a source</h3>
+<p>The layouts that ship are best guesses. Before the first real import from a bank, run this against one statement:</p>
+<pre>pfa parse ~/Downloads/statement.pdf --source NAME --debug</pre>
+<p>It prints every line of the PDF with the column each word landed in, the rows it read, and whether opening + rows = closing. It writes nothing. Adjust that source's <code>[source.layout]</code> in <code>pfa.toml</code> (column header names, date formats, the labels beside the opening and closing balance) until the check passes, then import.</p>

@@ -70,6 +70,12 @@ financial data and its `.gitignore` refuses journals, statements and databases.
 After a gap, drop every missing statement in at once. They import oldest first, and the
 budget months catch up from the computed rollover.
 
+### Help, inside the app
+
+Press `?` on any screen to open that screen's help beside it, or open **Guide** for the
+whole manual. The guide is served by the app, so it describes the setup you are running:
+your sources, your `pfa.toml` values, and every command in the version you have.
+
 ### Calibrating a parser
 
 ```sh

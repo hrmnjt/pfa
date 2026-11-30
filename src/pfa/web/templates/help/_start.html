@@ -1,0 +1,29 @@
+<p class="lede">pfa is an envelope budget on top of a plain-text hledger journal. Transactions come from bank statements, never from typing them in. The weekly job is approving categories and moving money between envelopes.</p>
+
+<ol class="steps">
+  <li><strong>Drop new statements into the inbox.</strong> That is <code>{{ cfg.inbox_dir }}</code>. Use the PDFs and CSVs exactly as the bank gives them.</li>
+  <li><strong>Open <a href="/review">Review</a>, press <em>Import</em>, and clear the queue.</strong> Give each new payee a category once; the app remembers it. <a href="/help#review">How Review works</a>.</li>
+  <li><strong>Open <a href="/budget">Budget</a>.</strong> Assign any new money and cover overspent envelopes. <a href="/help#budget">How Budget works</a>.</li>
+</ol>
+
+<h3>After a gap</h3>
+<p>Drop every missing statement in at once. They import oldest first, and the budget months catch up on their own, because the budget is worked out from the journal each time it is shown.</p>
+
+<h3>The first time</h3>
+<ol>
+  <li>Check each bank's layout against one real statement before importing anything. See <a href="/help#importing">Statements and importing</a>.</li>
+  <li>Record what you already know to be true: a <a href="/help#accounts">checkpoint</a> for any balance you trust, and a counted balance for each account kept by hand.</li>
+  <li>Import the backlog, then clear Review with <em>Biggest payee first</em>, so one approval settles the most rows.</li>
+  <li>On Budget, press <em>Fill from average spending</em> and adjust from there.</li>
+</ol>
+
+<h3>The four screens</h3>
+<dl>
+  <dt><a href="/review">Review</a></dt><dd>The inbox, and every imported row that still needs a category or a second look.</dd>
+  <dt><a href="/budget">Budget</a></dt><dd>One envelope budget per currency ({{ cfg.budget_currencies|join(', ') }}).</dd>
+  <dt><a href="/accounts">Accounts</a></dt><dd>Balances, which statements are missing, checkpoints, and the list of recent changes with how to undo one.</dd>
+  <dt><a href="/reports">Reports</a></dt><dd>Spending trends, recurring payments, remittance cost and net worth.</dd>
+</dl>
+
+<h3>Getting help</h3>
+<p>Press <kbd>?</kbd> on any screen, or the <strong>?</strong> button at the top right, to open that screen's help beside it. <kbd>Esc</kbd> closes it. The panel stays open as you move between screens until you close it.</p>
