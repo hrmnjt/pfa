@@ -5,7 +5,7 @@ from __future__ import annotations
 import subprocess
 import sys
 
-from . import gitops
+from . import gitops, service
 from .config import Config
 from .hledger import HledgerError, Journal
 from .llm import LocalModel, ModelError, is_loopback
@@ -57,6 +57,13 @@ def run(cfg: Config) -> int:
             report("FileVault is On" in out, "FileVault: " + (out.strip().splitlines()[0] if out.strip() else "unknown"))
         except OSError:
             report(None, "could not check FileVault")
+        try:
+            state = service.status()
+            report(True if state.answering else None, f"login service: {state.summary}")
+            if state.installed and state.home and state.home != str(cfg.home):
+                report(None, f"the login service serves {state.home}, not this directory")
+        except service.ServiceError as e:
+            report(None, f"login service: {e}")
     else:
         report(None, "not macOS: check full-disk encryption yourself")
 

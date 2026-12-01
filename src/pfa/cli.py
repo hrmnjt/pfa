@@ -9,7 +9,7 @@ from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
-from . import accounts, analytics, budget, config, feedback, gitops, llm, review, scaffold
+from . import accounts, analytics, budget, config, feedback, gitops, llm, review, scaffold, service
 from .hledger import HledgerError, Journal
 from .importer import Importer, ImportResult
 from .money import AmountError, to_decimal
@@ -387,6 +387,32 @@ def cmd_serve(args) -> int:
     return 0
 
 
+def cmd_service(args) -> int:
+    action = args.action
+    if action == "install":
+        cfg = _cfg(args)
+        port = args.port or service.DEFAULT_PORT
+        if args.dry_run:
+            print(f"# would be written to {service.plist_path()}; nothing was changed")
+            print(service.render(cfg, port), end="")
+            return 0
+        for line in service.install(cfg, port):
+            print(line)
+        return 0
+    if action == "status":
+        s = service.status()
+        print("\n".join(service.describe(s)))
+        return 0 if s.answering else 1
+    if action == "logs":
+        if args.follow:
+            os.execvp("tail", ["tail", "-n", str(args.lines), "-f", str(service.log_path())])
+        lines = service.tail(args.lines)
+        print("\n".join(lines) if lines else f"nothing in {service.log_path()} yet")
+        return 0
+    print({"uninstall": service.uninstall, "start": service.start, "stop": service.stop, "restart": service.restart}[action]())
+    return 0
+
+
 def cmd_feedback(args) -> int:
     cfg = _cfg(args)
     if args.clear:
@@ -487,6 +513,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     sp = add("serve", cmd_serve, "start the web app on 127.0.0.1")
     sp.add_argument("--port", type=int, default=8765)
+    sp = add("service", cmd_service, "run the web app as a macOS login service that starts itself")
+    sp.add_argument("action", choices=["install", "uninstall", "start", "stop", "restart", "status", "logs"])
+    sp.add_argument("--port", type=int, help=f"install: the port to serve on (default {service.DEFAULT_PORT})")
+    sp.add_argument("--dry-run", action="store_true", help="install: print the launchd job and change nothing")
+    sp.add_argument("-n", "--lines", type=int, default=40, help="logs: how many lines to show (default 40)")
+    sp.add_argument("-f", "--follow", action="store_true", help="logs: keep showing new lines")
     sp = add("feedback", cmd_feedback, "print the notes taken with the Feedback button, as Markdown")
     sp.add_argument("--clear", action="store_true", help="delete every note instead, once they are handed over")
     add("doctor", cmd_doctor, "check the setup: hledger, git, the model, privacy")
@@ -520,7 +552,7 @@ def main(argv: list[str] | None = None) -> int:
         return args.fn(args)
     except (
         config.ConfigError, HledgerError, ParseError, AmountError, budget.BudgetError,
-        review.ReviewError, analytics.AnalyticsError, llm.ModelError,
+        review.ReviewError, analytics.AnalyticsError, llm.ModelError, service.ServiceError,
     ) as e:  # fmt: skip
         print(f"pfa: {e}", file=sys.stderr)
         return 1
