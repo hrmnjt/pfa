@@ -46,7 +46,7 @@ def test_every_screen_opens_its_own_help(client):
         panel = client.get(f"/help/panel/{slug}")
         assert panel.status_code == 200 and guide.BY_SLUG[slug].title in panel.text
         assert "<nav>" not in panel.text  # a fragment for the panel, not a whole page
-    assert "data-side-url" not in client.get("/help").text
+    assert 'data-side="help"' not in client.get("/help").text  # the guide does not open itself
     assert client.get("/help/panel/nothing").status_code == 404
 
 

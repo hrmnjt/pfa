@@ -30,6 +30,7 @@ TOPICS = (
     Topic("privacy", "Privacy and backups", "What stays on this machine, and what is left to you."),
     Topic("keys", "Keyboard", "Every shortcut in one place."),
     Topic("commands", "Commands", "Everything the screens do, from the terminal."),
+    Topic("feedback", "Feedback on the app", "Note what is broken or missing, on the screen it is about."),
     Topic("limits", "Not built", "What the app does not do."),
 )
 BY_SLUG = {t.slug: t for t in TOPICS}

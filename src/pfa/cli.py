@@ -9,7 +9,7 @@ from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
-from . import accounts, analytics, budget, config, gitops, llm, review, scaffold
+from . import accounts, analytics, budget, config, feedback, gitops, llm, review, scaffold
 from .hledger import HledgerError, Journal
 from .importer import Importer, ImportResult
 from .money import AmountError, to_decimal
@@ -387,6 +387,20 @@ def cmd_serve(args) -> int:
     return 0
 
 
+def cmd_feedback(args) -> int:
+    cfg = _cfg(args)
+    if args.clear:
+        n = feedback.clear(cfg)
+        print(f"{n} feedback note(s) deleted")
+        return 0
+    notes = feedback.read(cfg)
+    if not notes:
+        print("no feedback notes. Take one with the Feedback button on any screen of the app.")
+        return 0
+    print(feedback.markdown(notes), end="")
+    return 0
+
+
 def cmd_doctor(args) -> int:
     from .doctor import run
 
@@ -473,6 +487,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     sp = add("serve", cmd_serve, "start the web app on 127.0.0.1")
     sp.add_argument("--port", type=int, default=8765)
+    sp = add("feedback", cmd_feedback, "print the notes taken with the Feedback button, as Markdown")
+    sp.add_argument("--clear", action="store_true", help="delete every note instead, once they are handed over")
     add("doctor", cmd_doctor, "check the setup: hledger, git, the model, privacy")
     return p
 

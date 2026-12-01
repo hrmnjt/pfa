@@ -20,7 +20,7 @@ from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from .. import accounts, analytics, budget, gitops, investments, llm, review
+from .. import accounts, analytics, budget, feedback, gitops, investments, llm, review
 from ..cli import command_reference
 from ..config import TRANSIT, UNKNOWN_EXPENSE, Config, ConfigError, account_type
 from ..hledger import HledgerError, Journal
@@ -138,6 +138,7 @@ def create_app(cfg: Config) -> FastAPI:
             "journal_error": ctx.journal_error(),
             "queue_count": data.pop("queue_count", None),
             "today": ctx.today(),
+            "feedback_count": len(feedback.read(cfg)),
         }
         if base["queue_count"] is None:
             base["queue_count"] = len(review.queue(cfg, ctx.journal))
@@ -499,6 +500,51 @@ def create_app(cfg: Config) -> FastAPI:
         except ERRORS as e:
             result["error"] = str(e)
         return templates.TemplateResponse(request, "_ask.html", {"ask": result})
+
+    # ---- feedback on the app itself ------------------------------------------
+    def feedback_data(flash=None) -> dict:
+        notes = feedback.read(cfg)
+        return {"notes": notes, "kinds": feedback.KINDS, "markdown": feedback.markdown(notes), "flash": flash}
+
+    def feedback_partial(request: Request, flash=None, saved: bool = False):
+        data = {"cfg": cfg, "oob": True, "saved": saved, **feedback_data(flash)}
+        return templates.TemplateResponse(request, "_feedback_panel.html", data)
+
+    @app.get("/feedback", response_class=HTMLResponse)
+    def feedback_page(request: Request):
+        return page(request, "feedback.html", **feedback_data())
+
+    @app.get("/feedback/panel", response_class=HTMLResponse)
+    def feedback_panel(request: Request):
+        return feedback_partial(request)
+
+    @app.get("/feedback.md", response_class=PlainTextResponse)
+    def feedback_markdown():
+        return feedback.markdown(feedback.read(cfg))
+
+    @app.post("/feedback", response_class=HTMLResponse)
+    def feedback_add(request: Request, text: str = Form(""), kind: str = Form("confusing"), where: str = Form("", alias="page"),
+                     screen: str = Form(""), section: str = Form(""), target: str = Form(""), label: str = Form(""),
+                     viewport: str = Form(""), theme: str = Form("")):  # fmt: skip
+        def action():
+            note = feedback.add(cfg, text, kind, page=where, screen=screen, section=section, target=target,
+                                label=label, viewport=viewport, theme=theme)  # fmt: skip
+            return f"Noted: {note.kind_label.lower()}, {note.where}."
+
+        flash = run(action)
+        return feedback_partial(request, flash, saved=flash["kind"] == "ok")
+
+    @app.post("/feedback/delete", response_class=HTMLResponse)
+    def feedback_delete(request: Request, id: str = Form(...)):
+        return feedback_partial(request, run(lambda: feedback.remove(cfg, id) or "Note deleted."))
+
+    @app.post("/feedback/clear", response_class=HTMLResponse)
+    def feedback_clear(request: Request):
+        def action():
+            n = feedback.clear(cfg)
+            return f"{n} note{'' if n == 1 else 's'} cleared."
+
+        return feedback_partial(request, run(action))
 
     # ---- guide ---------------------------------------------------------------
     @app.get("/help", response_class=HTMLResponse)

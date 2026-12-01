@@ -13,10 +13,10 @@
     <tr><td><code>statements/</code></td><td>The original PDFs and CSVs, kept as evidence.</td></tr>
     <tr><td><code>inbox/</code></td><td>Drop new statements here. Not in git.</td></tr>
     <tr><td><code>analytics.duckdb</code></td><td>The copy Reports reads. Rebuilt on demand, not in git.</td></tr>
-    <tr><td><code>.pfa/</code></td><td>Model suggestions and chart colours. Not in git.</td></tr>
+    <tr><td><code>.pfa/</code></td><td>Model suggestions, chart colours and <a href="/help#feedback">feedback notes</a>. Not in git.</td></tr>
   </tbody>
 </table></div>
-<p>You can delete <code>analytics.duckdb</code> and <code>.pfa/</code> at any time. Both are rebuilt.</p>
+<p>You can delete <code>analytics.duckdb</code> and <code>.pfa/</code> at any time. Both are rebuilt, though deleting <code>.pfa/</code> also discards feedback notes you have not handed over.</p>
 
 <h3>Editing by hand</h3>
 <p>The journal is yours to edit in any text editor, and hledger reads it directly. If an edit leaves it inconsistent, a red banner appears at the top of every screen with hledger's message, and imports and edits are refused until it is fixed. <code>pfa check</code> says the same in the terminal.</p>

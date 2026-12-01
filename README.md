@@ -76,6 +76,14 @@ Press `?` on any screen to open that screen's help beside it, or open **Guide** 
 whole manual. The guide is served by the app, so it describes the setup you are running:
 your sources, your `pfa.toml` values, and every command in the version you have.
 
+### Feedback on the app
+
+When a screen is broken, confusing or missing something, press **Feedback** on that screen
+and write it down. You can click the part of the page you mean. A note records the screen
+and the element, never the figures on it, and stays in `.pfa/` on your machine. *Copy all
+notes* (or `pfa feedback`) gives the lot as Markdown to paste into a Claude Code session
+or an issue.
+
 ### Calibrating a parser
 
 ```sh
@@ -228,6 +236,7 @@ pfa rebuild                     rebuild analytics.duckdb
 pfa report NAME                 averages | subscriptions | irregular | remittance | networth
 pfa sql QUERY                   read-only SQL against the analytics database
 pfa serve [--port]              start the web app on 127.0.0.1
+pfa feedback [--clear]          print the notes taken with the Feedback button
 pfa doctor                      check the setup
 pfa demo DIR [--import]         synthetic statements to try the app with
 ```
