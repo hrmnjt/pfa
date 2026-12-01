@@ -84,6 +84,33 @@ and the element, never the figures on it, and stays in `.pfa/` on your machine. 
 notes* (or `pfa feedback`) gives the lot as Markdown to paste into a Claude Code session
 or an issue.
 
+### Running it all the time (macOS)
+
+Rather than starting the app in a terminal each time, let macOS run it: it starts at
+login, starts again if it crashes, and is always at `http://127.0.0.1:8765`.
+
+```sh
+brew install just
+just install        # uv sync, then write and start a launchd user agent
+just status         # running? which finance directory? where is the log?
+just logs           # what it last printed; `just logs -f` follows
+just restart        # after editing pfa.toml
+just update         # git pull, uv sync, restart
+just stop           # stays stopped across logins until `just start`
+just uninstall      # remove it; the finance directory is untouched
+```
+
+`just` on its own lists every recipe. Each is a thin wrapper, so `uv run pfa service
+install` does the same without it. The service serves `~/finance` unless you say
+otherwise (`just home=~/elsewhere install`, or `PFA_HOME`).
+
+It is one file, `~/Library/LaunchAgents/dev.hrmnjt.pfa.plist`: a user agent that runs as
+you, only while you are logged in, from the code where it sits. It still listens on
+`127.0.0.1` only. Its log is `~/Library/Logs/pfa/pfa.log`. launchd gives a service
+almost no `PATH`, so where `hledger` and `git` live is recorded at install time: run
+`just install` again after installing or moving either, or moving this directory.
+`pfa service install --dry-run` prints the job without changing anything.
+
 ### Calibrating a parser
 
 ```sh
@@ -236,6 +263,7 @@ pfa rebuild                     rebuild analytics.duckdb
 pfa report NAME                 averages | subscriptions | irregular | remittance | networth
 pfa sql QUERY                   read-only SQL against the analytics database
 pfa serve [--port]              start the web app on 127.0.0.1
+pfa service ACTION              install | uninstall | start | stop | restart | status | logs
 pfa feedback [--clear]          print the notes taken with the Feedback button
 pfa doctor                      check the setup
 pfa demo DIR [--import]         synthetic statements to try the app with
@@ -248,6 +276,8 @@ uv sync
 uv run pytest        # needs hledger on PATH
 uv run ruff check src tests
 ```
+
+Or `just check`, which runs both.
 
 The tests generate their own statements (`src/pfa/demo.py`), import them, and compare
 the journal with the simulation that produced them.

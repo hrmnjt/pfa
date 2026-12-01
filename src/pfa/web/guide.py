@@ -27,6 +27,7 @@ TOPICS = (
     Topic("importing", "Statements and importing", "How a file becomes journal entries, and what stops it."),
     Topic("files", "Where everything lives", "The finance directory, file by file."),
     Topic("settings", "Your setup", "What pfa.toml says right now and what each setting does."),
+    Topic("service", "Running it all the time", "Let macOS start the app at login and keep it up."),
     Topic("privacy", "Privacy and backups", "What stays on this machine, and what is left to you."),
     Topic("keys", "Keyboard", "Every shortcut in one place."),
     Topic("commands", "Commands", "Everything the screens do, from the terminal."),

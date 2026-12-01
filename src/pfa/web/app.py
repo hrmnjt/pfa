@@ -8,6 +8,7 @@ writes that come from another site, and loads nothing from the network.
 from __future__ import annotations
 
 import json
+import os
 import threading
 from collections import Counter
 from datetime import date
@@ -20,7 +21,7 @@ from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from .. import accounts, analytics, budget, feedback, gitops, investments, llm, review
+from .. import accounts, analytics, budget, feedback, gitops, investments, llm, review, service
 from ..cli import command_reference
 from ..config import TRANSIT, UNKNOWN_EXPENSE, Config, ConfigError, account_type
 from ..hledger import HledgerError, Journal
@@ -105,7 +106,10 @@ def create_app(cfg: Config) -> FastAPI:
     env = templates.env
     env.filters["money"] = money
     env.filters["short"] = budget.display_name
-    env.globals.update(account_type=account_type, TRANSIT=TRANSIT, HELP_SCREENS=guide.SCREENS)
+    env.globals.update(
+        account_type=account_type, TRANSIT=TRANSIT, HELP_SCREENS=guide.SCREENS,
+        SERVICE_LABEL=service.LABEL, UNDER_SERVICE=bool(os.environ.get("PFA_SERVICE")),
+    )  # fmt: skip
     app.mount("/static", StaticFiles(directory=str(HERE / "static")), name="static")
 
     @app.middleware("http")

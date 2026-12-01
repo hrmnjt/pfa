@@ -1,0 +1,42 @@
+<p class="lede">Rather than starting the app in a terminal each time, let macOS run it. It starts when you log in, starts again if it crashes, and is always at the same address.</p>
+
+<p>{% if UNDER_SERVICE %}<span class="status good">Running as the service</span> The app you are looking at was started by macOS.{% else %}<span class="status">Started by hand</span> The app you are looking at was started from a terminal, not by the service.{% endif %}</p>
+
+<h3>Setting it up</h3>
+<p>In the directory that holds the pfa code:</p>
+<pre>brew install just
+just install</pre>
+<p>That installs what the app needs, writes one file, <code>~/Library/LaunchAgents/{{ SERVICE_LABEL }}.plist</code>, and starts the app. Bookmark <code>http://127.0.0.1:8765</code>.</p>
+<p>It serves <code>~/finance</code> unless told otherwise: <code>just home=~/elsewhere install</code>, or set <code>PFA_HOME</code>. Without <code>just</code>, every recipe is one command: <code>uv run pfa service install</code>.</p>
+
+<h3>Day to day</h3>
+<table class="plain keytable">
+  <tbody>
+    <tr><td><code>just status</code></td><td>Is it running, on which finance directory, and where is the log</td></tr>
+    <tr><td><code>just open</code></td><td>Open the app in the browser</td></tr>
+    <tr><td><code>just logs</code></td><td>The last lines the app printed. <code>just logs -f</code> keeps following.</td></tr>
+    <tr><td><code>just restart</code></td><td>Needed after editing <code>pfa.toml</code>, which is read when the app starts</td></tr>
+    <tr><td><code>just update</code></td><td>Pull the latest code, install what it needs, restart</td></tr>
+    <tr><td><code>just stop</code></td><td>Stop it, and keep it stopped across logins, until <code>just start</code></td></tr>
+    <tr><td><code>just uninstall</code></td><td>Stop it and remove the file. The finance directory is untouched.</td></tr>
+  </tbody>
+</table>
+<p><code>just</code> on its own lists every recipe, including the ones for running by hand and for development.</p>
+
+<h3>What it is</h3>
+<ul>
+  <li>A launchd user agent: it runs as you, only while you are logged in, with nothing installed system-wide.</li>
+  <li>The same app with the same rule: it answers on <code>127.0.0.1</code> only. A service changes when it runs, not who can reach it.</li>
+  <li>It runs the code where it sits, so changes to the code take effect at the next restart.</li>
+  <li>What it prints goes to <code>~/Library/Logs/pfa/pfa.log</code>: a line at each start, then only warnings and errors.</li>
+</ul>
+
+<h3>If it does not come up</h3>
+<p>Start with <code>just status</code> and <code>just logs</code>.</p>
+<dl>
+  <dt>something is already listening on the port</dt><dd>Usually a <code>pfa serve</code> left running in a terminal. Stop it, or install on another port: <code>just port=8766 install</code>.</dd>
+  <dt>hledger or git not found</dt><dd>The service does not see your shell's PATH. Where hledger and git live is recorded when you install, so after installing or moving either one, run <code>just install</code> again. The same goes for moving the code directory.</dd>
+  <dt>the finance directory cannot be read</dt><dd>macOS guards Documents, Desktop, Downloads and iCloud Drive from background programs. Keep the finance directory elsewhere (<code>~/finance</code> is fine), or allow access when macOS asks.</dd>
+  <dt>it keeps restarting</dt><dd>If the app cannot start, for example because <code>pfa.toml</code> has a mistake, macOS tries again every 30 seconds. The log shows the reason each time.</dd>
+</dl>
+<p><code>pfa doctor</code> also reports whether the service is installed and running.</p>
