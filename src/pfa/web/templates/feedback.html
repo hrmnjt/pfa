@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Feedback · pfa{% endblock %}
+{% block page %}feedback{% endblock %}
+{% block main %}
+<section class="card feedback-page">
+  <h2>Feedback on the app</h2>
+  <p class="muted">Notes about pfa itself: what is broken, confusing or missing. Take them from the <strong>Feedback</strong> button on the screen they are about, so each one records where you were.</p>
+  {% include "_feedback_panel.html" %}
+</section>
+{% endblock %}

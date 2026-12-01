@@ -1,0 +1,25 @@
+<p class="lede">When something on a screen is broken, confusing or missing, write it down on that screen. The notes pile up here, and one button turns them into text you can hand to whoever is changing the app.</p>
+
+<h3>Taking a note</h3>
+<ol>
+  <li>On the screen in question, press <strong>Feedback</strong> at the top right. A panel opens beside the page.</li>
+  <li>Say what you noticed and what you expected instead. Choose a kind: <em>Broken</em>, <em>Confusing</em>, <em>Missing</em> or <em>Idea</em>.</li>
+  <li>Optionally press <em>Point at it</em>, then click the part of the page you mean: a button, a column, a chart. <kbd>Esc</kbd> cancels.</li>
+  <li><em>Save note</em>. The panel stays open as you move between screens, and an unsaved note is kept while you do.</li>
+</ol>
+
+<h3>What a note records</h3>
+<dl>
+  <dt>Recorded</dt><dd>Your words, the kind, the screen and its address (which includes the month and currency you were looking at), the size of the window, light or dark, the time, and the version of the app.</dd>
+  <dt>When you point</dt><dd>Where the element sits in the page, the heading of its card, and its own caption if it is a button, link, heading or status marker.</dd>
+  <dt>Never recorded</dt><dd>Amounts, payees, descriptions or balances shown on the page. No screenshot is taken. Anything of that sort is in a note only if you type it.</dd>
+</dl>
+
+<h3>Handing notes over</h3>
+<p><em>Copy all notes</em> puts every note on the clipboard as one piece of Markdown. Paste it into a Claude Code session opened in the pfa repository and ask for the notes to be worked through, or paste it into an issue. <em>Show what is copied</em> lets you read it first.</p>
+<p>Once they have been handed over, <em>Clear all</em> empties the list. <em>Delete</em> removes one note.</p>
+
+<h3>Where they are kept</h3>
+<p>In <code>{{ cfg.cache_dir }}/feedback.jsonl</code>. That directory is not in git, so notes never enter the finance history. It is also the directory that is safe to delete, and deleting it discards any notes not yet handed over.</p>
+
+<p class="muted small">From the terminal: <code>pfa feedback</code> prints the same text; <code>pfa feedback --clear</code> empties the list.</p>

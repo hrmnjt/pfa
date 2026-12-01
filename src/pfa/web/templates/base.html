@@ -20,6 +20,7 @@
   </nav>
   <div class="top-right">
     <span class="home" title="Finance directory">{{ cfg.home }}</span>
+    <a class="btn small feedback-open" href="/feedback" title="Note something about the app itself"{% if self.page() == 'feedback' %} aria-current="page"{% else %} data-side="feedback" data-side-url="/feedback/panel" aria-controls="side" aria-expanded="false"{% endif %}>Feedback <span id="feedback-count" class="count"{% if not feedback_count %} hidden{% endif %}>{{ feedback_count }}</span></a>
     {% if self.page() in HELP_SCREENS %}<a class="btn help-open" href="/help#{{ self.page() }}" data-side="help" data-side-url="/help/panel/{{ self.page() }}" title="How this screen works (press ?)" aria-label="How this screen works" aria-controls="side" aria-expanded="false">?</a>{% endif %}
   </div>
 </header>

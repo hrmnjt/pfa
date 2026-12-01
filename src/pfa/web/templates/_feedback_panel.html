@@ -1,0 +1,47 @@
+<div class="feedback" data-side-title="Feedback on the app"{% if saved %} data-saved="1"{% endif %}>
+  {% include "_flash.html" %}
+  <form id="feedback-form" class="feedback-form" hx-post="/feedback" hx-target="closest .feedback" hx-swap="outerHTML">
+    <label for="feedback-text">What did you notice here?</label>
+    <textarea id="feedback-text" name="text" rows="5" required maxlength="4000" placeholder="What is wrong, unclear or missing, and what you expected instead."></textarea>
+    <div class="kinds" role="radiogroup" aria-label="Kind of note">
+      {% for key, label in kinds.items() %}<label><input type="radio" name="kind" value="{{ key }}" {% if key == 'confusing' %}checked{% endif %}> {{ label }}</label>{% endfor %}
+    </div>
+    <div class="pick">
+      <button type="button" class="small" data-pick>Point at it</button>
+      <span class="muted small" data-pick-hint>Optional. Click the part of the page you mean.</span>
+      <span data-picked hidden><span class="muted small">About</span> <span class="small" data-picked-text></span> <button type="button" class="small" data-pick-clear aria-label="Stop pointing at it">Clear</button></span>
+    </div>
+    <input type="hidden" name="target"><input type="hidden" name="label"><input type="hidden" name="section">
+    <input type="hidden" name="page"><input type="hidden" name="screen"><input type="hidden" name="viewport"><input type="hidden" name="theme">
+    <div class="save"><button class="primary">Save note</button> <span class="muted small">Kept on this machine. Records the screen and what you pointed at, never the figures on it.</span></div>
+  </form>
+
+  {% if notes %}
+  <h3>{{ notes|length }} note{{ '' if notes|length == 1 else 's' }} waiting to be handed over</h3>
+  <div class="handover">
+    <button type="button" class="primary" data-copy="#feedback-md">Copy all notes</button>
+    <form hx-post="/feedback/clear" hx-target="closest .feedback" hx-swap="outerHTML" hx-confirm="Delete {{ 'this note' if notes|length == 1 else 'all ' ~ notes|length ~ ' notes' }}? Do this once they have been handed over.">
+      <button class="small">Clear all</button>
+    </form>
+  </div>
+  <p class="muted small">Copies every note as one piece of text. Paste it into a Claude Code session opened in the pfa repository, or into an issue. <a href="/help#feedback">More</a></p>
+  <details class="copytext"><summary>Show what is copied</summary>
+    <textarea id="feedback-md" readonly rows="12" spellcheck="false" aria-label="All notes as Markdown">{{ markdown }}</textarea>
+  </details>
+  <ol class="notes" reversed>
+    {% for n in notes|reverse %}
+    <li>
+      <div class="note-head">
+        <span><span class="chip">{{ n.kind_label }}</span> <strong>{{ n.where }}</strong> <span class="muted small">{{ n.at }}</span></span>
+        <form hx-post="/feedback/delete" hx-target="closest .feedback" hx-swap="outerHTML"><input type="hidden" name="id" value="{{ n.id }}"><button class="small" aria-label="Delete this note">Delete</button></form>
+      </div>
+      {% if n.target or n.section %}<div class="muted small">About {% if n.label %}“{{ n.label }}” {% endif %}{% if n.target %}<code>{{ n.target }}</code>{% endif %}{% if n.section %} in {{ n.section }}{% endif %}</div>{% endif %}
+      <p class="note-text">{{ n.text }}</p>
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}
+  <p class="empty">No notes yet. When something on a screen is wrong, unclear or missing, open this panel there and write it down while you are looking at it.</p>
+  {% endif %}
+  {% if oob %}<span id="feedback-count" class="count" hx-swap-oob="true"{% if not notes %} hidden{% endif %}>{{ notes|length }}</span>{% endif %}
+</div>
