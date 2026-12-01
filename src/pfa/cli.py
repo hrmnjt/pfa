@@ -477,6 +477,27 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
+def command_reference() -> list[dict]:
+    """Every command with its usage line and options, read from the parser.
+
+    The in-app guide prints this, so the list there cannot fall behind the
+    commands that exist.
+    """
+    parser = build_parser()
+    sub = next(a for a in parser._actions if isinstance(a, argparse._SubParsersAction))
+    helps = {a.dest: a.help or "" for a in sub._choices_actions}
+    out = []
+    for name, sp in sub.choices.items():
+        usage = " ".join(sp.format_usage().split(":", 1)[1].split()).replace(" [-h]", "")
+        options = [
+            (", ".join(a.option_strings), a.help)
+            for a in sp._actions
+            if a.option_strings and a.help and a.help != argparse.SUPPRESS and "-h" not in a.option_strings
+        ]
+        out.append({"name": name, "usage": usage, "help": helps.get(name, ""), "options": options})
+    return out
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:

@@ -11,6 +11,7 @@
   /* chart series: fixed order, validated for colour-blind separation */
   --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17;
   --s-other: #b4b4b4;
+  --side-w: 430px;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -54,15 +55,19 @@ p { margin: 6px 0; }
   padding: 0 20px; background: var(--surface); border-bottom: 1px solid var(--border);
   position: sticky; top: 0; z-index: 5;
 }
-.top nav { display: flex; align-items: stretch; gap: 4px; }
-.top nav a { padding: 12px 12px; color: var(--text-2); border-bottom: 2px solid transparent; }
+.top nav { display: flex; align-items: stretch; gap: 4px; flex: none; }
+.top nav a { padding: 12px 12px; color: var(--text-2); border-bottom: 2px solid transparent; white-space: nowrap; }
 .top nav a:hover { color: var(--text); text-decoration: none; }
 .top nav a[aria-current] { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
 .top .brand { font-weight: 700; color: var(--text); letter-spacing: 0.02em; padding-left: 0; }
 .top .home { color: var(--text-2); font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.top-right { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.help-open { flex: none; width: 26px; height: 26px; padding: 0; border-radius: 50%; text-align: center; line-height: 24px; font-weight: 650; }
+.help-open[aria-expanded="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.small-link { font-size: 0.9rem; white-space: nowrap; }
 .count { background: var(--accent); color: var(--on-accent); border-radius: 10px; padding: 1px 7px; font-size: 0.8rem; font-weight: 600; }
 
-main { max-width: 1280px; margin: 0 auto; padding: 18px 20px 60px; }
+main { max-width: 1280px; margin: 0 auto; padding: 18px 20px 60px; container-type: inline-size; }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; margin-bottom: 16px; }
 .card .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
 .tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -215,8 +220,67 @@ table.data { margin-top: 6px; }
 .tip .r .v { font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tip .k { width: 12px; height: 2px; border-radius: 1px; flex: none; }
 
+/* side panel: help opens beside the screen it explains */
+.side {
+  position: fixed; top: 0; right: 0; bottom: 0; z-index: 10; width: var(--side-w); max-width: 100vw;
+  background: var(--surface); border-left: 1px solid var(--border-strong); box-shadow: -8px 0 24px rgba(0, 0, 0, 0.08);
+  overflow-y: auto; overscroll-behavior: contain;
+}
+.side:focus { outline: none; }
+.side-head {
+  position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 9px 16px; background: var(--surface); border-bottom: 1px solid var(--border);
+}
+#side-body { padding: 6px 16px 32px; }
+.side-foot { margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 0.9rem; }
+@media (min-width: 1180px) { body.with-side { padding-right: var(--side-w); } }
+/* The queue's fixed columns leave the description nothing once the page is
+   this narrow, which an open panel makes it on a laptop screen. */
+@container (max-width: 1100px) {
+  table.queue col.c-date { width: 92px; }
+  table.queue col.c-acct { width: 124px; }
+  table.queue col.c-amt { width: 112px; }
+  table.queue col.c-cat { width: 168px; }
+  table.queue col.c-pat { width: 128px; }
+  table.queue col.c-act { width: 96px; }
+  table.queue td:nth-child(2) { white-space: normal; }
+  table.queue .actions form { display: block; margin-top: 4px; }
+}
+
+/* guide */
+.guide-layout { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 24px; align-items: start; }
+.guide-toc { position: sticky; top: 62px; }
+.guide-toc ul { list-style: none; padding: 0; margin: 8px 0 0; }
+.guide-toc a { display: block; padding: 3px 8px; margin-left: -8px; border-radius: 6px; color: var(--text-2); }
+.guide-toc a:hover { background: var(--sunken); color: var(--text); text-decoration: none; }
+.guide-body { max-width: 840px; min-width: 0; }
+.guide, .guide [id] { scroll-margin-top: 62px; }
+.guide p, .guide li, .guide dd { max-width: 70ch; }
+.guide .lede { font-size: 1.06rem; margin-bottom: 10px; }
+.guide dl { margin: 8px 0; }
+.guide dt { font-weight: 600; margin-top: 9px; }
+.guide dt code { font-weight: 500; }
+.guide dd { margin: 2px 0 0; }
+.guide ul, .guide ol { padding-left: 20px; margin: 6px 0; }
+.guide li { margin: 4px 0; }
+.guide dd ul { margin: 2px 0 0; color: var(--text-2); font-size: 0.92rem; }
+.guide ol.steps li { margin: 8px 0; }
+.guide pre { background: var(--sunken); border-radius: 8px; padding: 9px 12px; margin: 8px 0; overflow-x: auto; font-size: 0.88rem; }
+.guide dl.commands dt { margin-top: 12px; }
+.guide tr.group th { color: var(--text-2); font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.05em; padding-top: 14px; font-weight: 600; }
+.guide table.data td:first-child code { overflow-wrap: normal; white-space: nowrap; }
+.keytable td:first-child { white-space: nowrap; width: 1%; padding-right: 18px; }
+.side .guide .lede { font-size: 1rem; }
+
 @media (max-width: 760px) {
   .top .home { display: none; }
+  .top { padding: 0 12px; }
+  .top nav { flex: 0 1 auto; flex-wrap: wrap; }
+  .top nav a { padding: 10px 8px; }
+  .guide-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .guide-toc { position: static; }
+  .guide-toc ul { display: flex; flex-wrap: wrap; gap: 2px 6px; }
+  .guide-toc a { margin-left: 0; background: var(--sunken); }
   table.queue col.c-acct, table.queue col.c-pat { width: 110px; }
   .hero .figure { font-size: 2.6rem; }
 }

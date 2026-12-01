@@ -21,6 +21,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from .. import accounts, analytics, budget, gitops, investments, llm, review
+from ..cli import command_reference
 from ..config import TRANSIT, UNKNOWN_EXPENSE, Config, ConfigError, account_type
 from ..hledger import HledgerError, Journal
 from ..importer import Importer, split_postings
@@ -28,7 +29,7 @@ from ..journal import JournalEditError, atomic_write
 from ..money import AmountError, to_decimal
 from ..parsers import ParseError
 from ..prices import add_price
-from . import charts
+from . import charts, guide
 
 HERE = Path(__file__).parent
 ALLOWED_HOSTS = {"127.0.0.1", "localhost", "[::1]", "testserver"}
@@ -104,7 +105,7 @@ def create_app(cfg: Config) -> FastAPI:
     env = templates.env
     env.filters["money"] = money
     env.filters["short"] = budget.display_name
-    env.globals.update(account_type=account_type, TRANSIT=TRANSIT)
+    env.globals.update(account_type=account_type, TRANSIT=TRANSIT, HELP_SCREENS=guide.SCREENS)
     app.mount("/static", StaticFiles(directory=str(HERE / "static")), name="static")
 
     @app.middleware("http")
@@ -498,6 +499,21 @@ def create_app(cfg: Config) -> FastAPI:
         except ERRORS as e:
             result["error"] = str(e)
         return templates.TemplateResponse(request, "_ask.html", {"ask": result})
+
+    # ---- guide ---------------------------------------------------------------
+    @app.get("/help", response_class=HTMLResponse)
+    def help_page(request: Request):
+        return page(request, "help.html", topics=guide.TOPICS, commands=command_reference())
+
+    @app.get("/help/panel/{slug}", response_class=HTMLResponse)
+    def help_panel(request: Request, slug: str):
+        """One topic on its own, for the panel a screen opens beside itself."""
+        topic = guide.BY_SLUG.get(slug)
+        if topic is None:
+            return PlainTextResponse("There is no help topic by that name.", status_code=404)
+        return templates.TemplateResponse(
+            request, "_help_panel.html", {"cfg": cfg, "topic": topic, "commands": command_reference()}
+        )
 
     return app
 

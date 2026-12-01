@@ -1,0 +1,9 @@
+<ul>
+  <li><strong>Entering a transaction by hand.</strong> By design: transactions come from statements. Cash is handled by counting it now and then (<em>Set a counted balance</em> on Accounts).</li>
+  <li><strong>Fetching exchange rates and fund prices.</strong> They are entered by hand on Reports.</li>
+  <li><strong>Split transactions.</strong> One statement row becomes one entry with one category. Split it by hand in the journal if you need to.</li>
+  <li><strong>History older than an account's first imported statement.</strong> Extending backwards past it is not built.</li>
+  <li><strong>Use from a phone or another computer.</strong> The app answers on this machine only.</li>
+  <li><strong>Editing rules or settings on a screen.</strong> Rules are CSV files and settings are <code>pfa.toml</code>; both are edited as text. Settings are read when the app starts.</li>
+</ul>
+<p>The parsers have been tested against made-up statements with known balances, not against every bank's real layout. That is what calibrating a source is for: see <a href="/help#importing">Statements and importing</a>.</p>

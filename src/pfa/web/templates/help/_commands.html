@@ -1,0 +1,11 @@
+<p class="lede">Everything the screens do is also a command. Each one takes <code>--home DIR</code> before its name; without it the finance directory is <code>$PFA_HOME</code>, or <code>~/finance</code>.</p>
+<pre>pfa --home {{ cfg.home }} review</pre>
+<dl class="commands">
+{% for c in commands %}
+  <dt id="cmd-{{ c.name }}"><code>{{ c.usage }}</code></dt>
+  <dd>{{ c.help|capitalize }}.{% if c.options %}
+    <ul>{% for flags, text in c.options %}<li><code>{{ flags }}</code> {{ text }}</li>{% endfor %}</ul>{% endif %}
+  </dd>
+{% endfor %}
+</dl>
+<p class="muted small">This list is read from the program itself, so it always matches the version you are running.</p>

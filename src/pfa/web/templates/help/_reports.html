@@ -1,0 +1,34 @@
+<p class="lede">Reports reads a copy of the journal held in <code>analytics.duckdb</code>. The copy is rebuilt on its own whenever the journal, prices or budget change. It is never edited, and deleting it loses nothing.</p>
+
+<p>Spending reports show one currency at a time; switch with the buttons at the top. <em>Rebuild</em> forces a fresh copy, which you should rarely need.</p>
+
+<h3>Category trends</h3>
+<p>Monthly spending for the last twelve months, stacked by category: the six largest, with the rest as <em>other</em>. Point at a column, or tab to it, to read the amounts. A category keeps its colour from one visit to the next. <em>Show as a table</em> gives the same numbers as text.</p>
+<p><em>Average and range per category</em> counts each category from the month it first appears and leaves out the current month, which is not over. <em>Months</em> is months with spending out of months counted. These averages are what <em>Fill from average spending</em> uses on Budget.</p>
+
+<h3>Recurring payments</h3>
+<p>Payees charged a similar amount on a regular beat: at least three charges about a month apart, or two about a year apart, with the amounts within 15% of each other. A subscription whose price changed a lot will not show until the new price has repeated.</p>
+
+<h3>Irregular spending</h3>
+<p>Categories seen in at least three months whose monthly total swings widely. <em>Variation</em> is the standard deviation divided by the average: above 1 means very uneven. These are the envelopes worth funding a little every month rather than when the bill lands.</p>
+
+<h3>Remittance cost</h3>
+<p>Each transfer between currencies, with the rate you actually received. That rate comes from the two bank statements, so it already includes the bank's margin and fees. Add a market rate for the same date under <em>Add a rate or a fund price</em> and the table shows what the transfer cost against the market.</p>
+
+<h3>Net worth</h3>
+<p>Assets less liabilities at each month end, in {{ cfg.reporting_currency }}. Other currencies are converted with the most recent rate on or before that date, and fund holdings with the most recent price.</p>
+<dl>
+  <dt><span class="status warn">Incomplete</span></dt><dd>Some holding has no rate or price, so it is left out rather than guessed. Add one below the chart.</dd>
+  <dt>What it is made of</dt><dd>Every account's holding and its value today.</dd>
+  <dt>Add a rate or a fund price</dt><dd>One line in <code>prices.journal</code>: on this date, one unit of this is worth that many of that. Remittances supply their own rate, so enter market rates only to measure remittance cost, and fund prices to value investments. Prices are entered by hand; the app does not fetch them.</dd>
+</dl>
+
+<h3>Ask a question</h3>
+<p>Type a question and {% if cfg.model_enabled %}the local model writes a query for it{% else %}the local model would write a query for it, but it is switched off in <code>pfa.toml</code>{% endif %}. The query is shown and does not run until you press <em>Run this query</em>. You can also write or edit the query yourself, with or without the model.</p>
+<ul>
+  <li>Only a single <code>SELECT</code> runs. The database is opened read-only, with file and network access switched off.</li>
+  <li>At most 500 rows come back.</li>
+  <li>The tables are named under the query box. <code>spend</code> and <code>monthly_spend</code> are the useful ones to start with.</li>
+</ul>
+
+<p class="muted small">From the terminal: <code>pfa report</code>, <code>pfa sql</code>, <code>pfa rebuild</code>, <code>pfa price</code>.</p>

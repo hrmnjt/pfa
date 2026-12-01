@@ -1,0 +1,68 @@
+<p class="lede">Review is where statements come in and where each new row gets a category. The queue is not a separate list: it is every row in the journal that still has no category or still carries a flag.</p>
+
+<h3>Inbox</h3>
+<p>Statement files waiting in <code>{{ cfg.inbox_dir }}</code>. <em>Import</em> reads all of them, oldest statement first. Each statement is checked by arithmetic before anything is written, and each one that passes becomes one commit. The results table then shows one line per statement:</p>
+<dl>
+  <dt><span class="status good">Imported</span></dt><dd>Its rows are in the journal. <em>New</em> counts rows added; <em>Duplicate</em> counts rows that were already there, which is normal when two statements overlap.</dd>
+  <dt><span class="status warn">Unverified: no statement balance</span></dt><dd>Imported, but the file printed no balance to check the rows against.</dd>
+  <dt><span class="status bad">Nothing written</span></dt><dd>The statement did not add up, or could not be read. The reason is beside it and the file stays in the inbox. See <a href="/help#importing">Statements and importing</a>.</dd>
+</dl>
+
+<h3>The queue</h3>
+<p>A row is here for one of two reasons: no rule recognised its payee, so it sits in <code>expenses:unknown</code> or <code>income:unknown</code>; or something about it was flagged.</p>
+<dl>
+  <dt>Biggest payee first</dt><dd>Rows from the same payee fold into one line marked <span class="chip">12 rows</span>. Approving that line categorises all of them. Flagged rows are always listed on their own.</dd>
+  <dt>By date</dt><dd>Every row, oldest first, nothing folded.</dd>
+</dl>
+<p>At most 150 lines are shown at a time. The rest appear as you clear these.</p>
+
+<h3>Approving a row</h3>
+<dl>
+  <dt>Category</dt><dd>Type or pick an account name in lower case, such as <code>expenses:groceries</code>. A new <code>expenses:</code> or <code>income:</code> name is created for you. Picking one of your own bank accounts makes the row a <a href="#review-transfers">transfer</a>.</dd>
+  <dt>Remember as</dt><dd>The text that becomes a rule. Every future row whose description contains it gets the same category, and so does every other row waiting in the queue right now. Edit it to match more or less. Empty it to categorise this one row and make no rule.</dd>
+  <dt>Approve</dt><dd>Writes the category to the journal, adds the rule to <code>rules/</code>, and clears any flags on the row.</dd>
+</dl>
+<p>If a change would leave the journal inconsistent it is undone and you are told why.</p>
+
+<h3>Flags</h3>
+<p>A flagged row shows <span class="status warn">Check</span> and a reason. Approving it, or pressing <em>OK</em> if it is fine as it is, clears the flag.</p>
+<dl>
+  <dt>date out of sequence</dt><dd>The row is dated more than five days before a row above it on the statement, or after the statement's own end date. Often a misread date.</dd>
+  <dt>payee text looks garbled</dt><dd>The description is very short or mostly symbols, which usually means the PDF text did not extract cleanly.</dd>
+  <dt>unusual amount for this payee</dt><dd>You have paid this payee at least four times before, and this is more than three times the usual amount and well above the largest so far.</dd>
+  <dt>looks like a transfer between your accounts</dt><dd>The same amount left one of your accounts and arrived in another within a few days, and no rule says they belong together. The other row is shown beside the flag. <em>Pair</em> confirms it.</dd>
+  <dt>model: …</dt><dd>The local model thought the row looked wrong and says why. It is only an opinion.</dd>
+</dl>
+
+<h3 id="review-transfers">Transfers</h3>
+<p>Money moving between two of your own accounts appears on two statements. Each side is recorded against <code>{{ TRANSIT }}</code>, and the two are paired so the money is counted once.</p>
+<ul>
+  <li>Transfers a rule recognises pair on import with no help.</li>
+  <li><em>Pair</em> on a flagged row confirms the match, saves both descriptions as rules, and pairs every other waiting match between the same two payees.</li>
+  <li><em>Transfers waiting for their other side</em> lists legs older than ten days with no partner. Usually the other account's statement has not been imported yet.</li>
+</ul>
+
+{% if cfg.model_enabled %}
+<h3>Suggestions from the local model</h3>
+<p><em>Suggest categories</em> asks the model at <code>{{ cfg.model_url }}</code> for a category for each row that has none. A suggestion is filled into the Category box with its confidence underneath. Nothing reaches the journal until you approve the row, and the model can only choose from categories that already exist.</p>
+{% else %}
+<h3>Suggestions from the local model</h3>
+<p>The local model is switched off in <code>pfa.toml</code>, so categories come from rules alone.</p>
+{% endif %}
+
+<h3>Keys</h3>
+<table class="plain keytable">
+  <tbody>
+    <tr><td><kbd>j</kbd> <kbd>k</kbd> or <kbd>↓</kbd> <kbd>↑</kbd></td><td>Move between rows</td></tr>
+    <tr><td><kbd>c</kbd></td><td>Edit the category of the selected row</td></tr>
+    <tr><td><kbd>Enter</kbd></td><td>Approve. With no category yet, it puts you in the Category box instead.</td></tr>
+    <tr><td><kbd>t</kbd></td><td>Pair as a transfer</td></tr>
+    <tr><td><kbd>x</kbd></td><td>Looks fine: clear the flags</td></tr>
+    <tr><td><kbd>Esc</kbd></td><td>Leave a field, so the keys above work again</td></tr>
+  </tbody>
+</table>
+
+<h3>Changing your mind</h3>
+<p>To move a row that already has a category, open its envelope on <a href="/budget">Budget</a> and use <em>Move to</em>. To undo the last change of any kind, see <em>Recent changes</em> on <a href="/accounts">Accounts</a>. To change a rule, edit the CSV for that source in <code>{{ cfg.rules_dir }}</code>.</p>
+
+<p class="muted small">From the terminal: <code>pfa import</code>, <code>pfa review</code>, <code>pfa approve</code>, <code>pfa suggest</code>.</p>

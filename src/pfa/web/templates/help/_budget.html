@@ -1,0 +1,56 @@
+<p class="lede">An envelope budget gives every unit of money you actually have a job. There is one budget per currency ({{ cfg.budget_currencies|join(', ') }}) and nothing is ever converted between them.</p>
+
+<h3>To assign</h3>
+<p>The large figure is money on hand that is not in any envelope yet: everything that has arrived, less everything you have assigned. The aim is zero.</p>
+<dl>
+  <dt><span class="status bad">Over-assigned</span></dt><dd>The envelopes hold more than you have. Lower some assignments until the figure is zero or above.</dd>
+  <dt>Money on hand</dt><dd>What is in your on-budget accounts in this currency: {% for a in cfg.on_budget %}<code>{{ a }}</code>{{ ', ' if not loop.last }}{% endfor %}.</dd>
+  <dt>In envelopes</dt><dd>The total of every envelope's <em>Available</em>.</dd>
+  <dt>Arrived this month</dt><dd>Income, and money converted in from another currency.</dd>
+  <dt>Spent this month</dt><dd>The total of the <em>Spent</em> column.</dd>
+</dl>
+<p>A note appears under the figure when money is already assigned in later months, because that money is spoken for too.</p>
+
+<h3>Envelopes</h3>
+<dl>
+  <dt>Average</dt><dd>What you spent from the envelope per month over the twelve months before this one.</dd>
+  <dt>Assigned</dt><dd>What you put in this month. Type an amount; it saves when you press <kbd>Enter</kbd> or leave the field. <kbd>Enter</kbd>, <kbd>↓</kbd> and <kbd>↑</kbd> walk the column.</dd>
+  <dt>Spent</dt><dd>Taken from the journal for this month. It is never typed in.</dd>
+  <dt>Available</dt><dd>Last month's available + assigned − spent. Unspent money rolls into next month.</dd>
+</dl>
+<p>Click an envelope's name to see the transactions behind <em>Spent</em>. From there <em>Move to</em> sends a single transaction to another category without making a rule.</p>
+<p>An envelope is named after a category, and it gathers that category's sub-categories until one of them is given an assignment of its own. Assign to <code>expenses:transport</code> and fuel counts against it; assign to <code>expenses:transport:fuel</code> as well and fuel gets its own line.</p>
+<p>A month lists every envelope you have ever assigned to, plus any category spent from in the past year.</p>
+
+<h3>The two groups</h3>
+<dl>
+  <dt>Spending</dt><dd>Ordinary expense categories. <code>unknown</code> is spending that has not been categorised yet; clear it on <a href="/review">Review</a>.</dd>
+  <dt>Leaving the budget</dt><dd>Money that moves to an account outside the budget, such as cash, a saving space or an investment, counts as spending from the envelope named for that account. Money converted and sent abroad is spent from <code>{{ cfg.remittance_envelope }}</code>, and arrives in the other currency's budget as money to assign.</dd>
+</dl>
+<p>Credit cards are on budget. A purchase counts against its envelope on the day you made it, and paying the card bill is a transfer that the budget ignores.</p>
+
+<h3>Overspending</h3>
+<p>An envelope whose <em>Available</em> is below zero is marked <span class="status bad">Overspent</span>. <em>Cover</em> fills in the Move form with the amount and the destination; choose where the money comes from and press <em>Move</em>.</p>
+{% if cfg.overspending == 'reset' %}
+<p>Your setting is <code>overspending = "reset"</code>: whatever is still uncovered when the month ends returns to zero and comes off next month's to-assign.</p>
+{% else %}
+<p>Your setting is <code>overspending = "carry"</code>: an overspent envelope stays negative into the following months until you cover it.</p>
+{% endif %}
+
+<h3>Moving and adding</h3>
+<dl>
+  <dt>Move</dt><dd>Takes an amount out of one envelope's assignment and adds it to another's, in the month you are looking at.</dd>
+  <dt>Add an envelope</dt><dd>Any category name with a first amount. The suggestions are categories that have no envelope yet.</dd>
+  <dt>Fill from average spending</dt><dd>Shown only while the month has no assignments. It gives each envelope its average, rounded to a whole unit, and never overwrites an amount you have set.</dd>
+</dl>
+
+<h3>Months</h3>
+<p>{% if cfg.month_start_day == 1 %}Budget months are calendar months.{% else %}A budget month starts on day {{ cfg.month_start_day }}, and the dates it covers are shown beside the month name.{% endif %} Use <strong>‹</strong> and <strong>›</strong> to move; you can assign in future months. Change the start day with <code>month_start_day</code> in <code>pfa.toml</code>.</p>
+
+<h3>Goals</h3>
+<p>Each saving space listed under <code>[goals]</code> in <code>pfa.toml</code> appears as a goal. Its balance is the account's own balance, so nothing is kept twice. Set a <code>target</code> there to see progress.</p>
+
+<h3>Where it is kept</h3>
+<p>Only assignments are stored, in <code>{{ cfg.budget_csv }}</code>. Everything else on this screen is worked out from that file and the journal each time, so the two cannot drift apart. Every change is one commit.</p>
+
+<p class="muted small">From the terminal: <code>pfa budget</code>, <code>pfa assign</code>, <code>pfa move</code>, <code>pfa seed</code>.</p>

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Guide · pfa{% endblock %}
+{% block page %}help{% endblock %}
+{% block main %}
+<div class="guide-layout">
+  <nav class="guide-toc" aria-label="Guide contents">
+    <strong>Guide</strong>
+    <ul>{% for t in topics %}<li><a href="#{{ t.slug }}">{{ t.title }}</a></li>{% endfor %}</ul>
+  </nav>
+  <div class="guide-body">
+    {% for t in topics %}
+    <section class="card guide" id="{{ t.slug }}">
+      <div class="head">
+        <h2>{{ t.title }}</h2>
+        {% if t.screen %}<a class="small-link" href="/{{ t.slug }}">Open {{ t.title }} ›</a>{% endif %}
+      </div>
+      {% include "help/_" ~ t.slug ~ ".html" %}
+    </section>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,20 @@
+<p class="lede">Nothing here leaves this machine. That is built in, not a setting.</p>
+
+<ul>
+  <li>The app listens on <code>127.0.0.1</code> only. It refuses requests addressed to any other host name, and refuses changes sent from another website.</li>
+  <li>No page loads anything from the network. Scripts and styles are served by the app, and charts are drawn on the server.</li>
+  <li>The model must be on a loopback address. No cloud model sees a statement or the journal, and the model never writes to the journal: its suggestions wait in <code>.pfa/</code> until you approve them.</li>
+  <li>The question box on Reports shows its query before it runs, and runs it read-only with file and network access switched off.</li>
+  <li>PDF passwords are read from the macOS Keychain, never from a file.</li>
+  <li>Rates and prices are entered by hand. The app makes no request to anything beyond this machine.</li>
+</ul>
+
+<h3>Left to you</h3>
+<dl>
+  <dt>Disk encryption</dt><dd>FileVault should be on. <code>pfa doctor</code> checks it.</dd>
+  <dt>Backups</dt><dd>The finance directory is the only thing to back up. An encrypted backup to an external disk, tested once by restoring it:
+<pre>restic -r /Volumes/Backup/finance init
+restic -r /Volumes/Backup/finance backup {{ cfg.home }}
+restic -r /Volumes/Backup/finance restore latest --target /tmp/restore-test</pre></dd>
+  <dt>Git remotes</dt><dd>The finance repository is meant to stay local. If it has a remote, Accounts and <code>pfa doctor</code> say so: encrypt any copy that leaves this machine.</dd>
+</dl>
